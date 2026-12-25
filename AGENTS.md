@@ -46,5 +46,8 @@ The first five can run side by side.
   run without `eval`.
 - Pixi's shared clock is switched off and advanced after each drawing. Without that it wakes the page 60
   times a second or more while idle.
+- Don't give Pixi a `CanvasSource` for a picture painted at a free scale. Rounding can make it resize the
+  canvas, which erases it. `Drawn` in `src/render/drawn.ts` shows the way that works.
+- The tests run at 100% screen scaling. Check drawing changes at 150% too, with `deviceScaleFactor`.
 - Test output belongs in `test-results/`. The dev server watches other folders and reloads the page when
   a report changes there.

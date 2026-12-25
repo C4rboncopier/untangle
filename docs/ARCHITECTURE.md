@@ -76,7 +76,7 @@ Measured with `pnpm bench:app` on 2026-12-25: finished app, 1920x1080, i7-14700.
 
 - Idle for 5 seconds: no frames and no draw calls on either card.
 - Pointer to drawn cable, p95: 4.3 on the RTX 4060 with 100 cables, 15.2 with 2,000.
-- Opening 1,000 nodes and 2,000 cables: 204 on the RTX 4060, 315 on the Intel.
+- Opening 1,000 nodes and 2,000 cables: about 210 on the RTX 4060, 315 on the Intel.
 - On the Intel, the first selection in a large workspace can pause once, for 175 to 440 ms. It does not
   repeat.
 - Memory over 2,400 edits: 21.1 MB after the first 400, 22.3 MB at the end. Page elements, listeners,

@@ -90,3 +90,6 @@ Newest last. Each entry says what was chosen, why, and what it replaces in the p
 - **No worker for the physics.** The measurements give no reason for one.
 - **Accessibility checks wait until a panel has faded in.** WebKit was sometimes measured halfway through
   a fade and reported low contrast that nobody sees. Fully visible panels had no such finding.
+- **Pictures go to Pixi as an `ImageSource`.** With a `CanvasSource`, about one size in ten came out blank
+  after zooming, because of a rounding error. A picture taken at 150% screen scaling showed it. All the
+  tests had run at 100%, at zooms that happened to work.

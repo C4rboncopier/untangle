@@ -1,4 +1,4 @@
-import { CanvasSource, Sprite, Texture } from 'pixi.js'
+import { CanvasSource, ImageSource, Sprite, Texture } from 'pixi.js'
 
 type Paint = (ctx: CanvasRenderingContext2D) => void
 
@@ -28,9 +28,11 @@ export class Drawn extends Sprite {
     paint(ctx)
     if (resized || scale !== this.drawnScale || this.texture === Texture.EMPTY) {
       const old = this.texture
-      this.texture = new Texture({
-        source: new CanvasSource({ resource: this.picture, resolution: scale }),
-      })
+      // Not a CanvasSource: that one divides the size by the scale and multiplies it back. When
+      // rounding leaves a hair of difference, it resizes the canvas, which erases the picture.
+      const source = new ImageSource({ resource: this.picture, resolution: scale })
+      source.autoGarbageCollect = false
+      this.texture = new Texture({ source })
       if (old !== Texture.EMPTY) old.destroy(true)
     } else this.texture.source.update()
     this.pivot.set(margin, margin)
