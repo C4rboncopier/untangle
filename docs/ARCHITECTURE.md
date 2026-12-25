@@ -32,11 +32,14 @@ pointer, keyboard ─▶ interaction ─▶ document store ─▶ sync ─▶ ca
 
 ## Drawing
 
-- `FrameLoop` runs only while something changes. Idle means no frames.
+- `FrameLoop` runs only while something changes. Idle means no frames. Pixi's own clock is off and is
+  advanced after each drawing, because left alone it would keep the page awake.
 - Each node is one canvas-drawn texture (face, icon, text, sockets), redrawn when the node changes
   or zoom crosses a step. This keeps text sharp and means one sprite per node.
 - Selection, hover and port highlights are a separate overlay, so they never redraw a node.
-- Each cable is one mesh with a shared shader, uploaded only while it moves.
+- Each cable is one mesh with a shared shader, uploaded only while it moves. Its curve gets 4, 8 or 16
+  steps between particles, depending on zoom. Removing a cable frees its graphics memory.
+- After an edit, only the cables whose connection changed are compared with the simulation.
 
 ## Saving
 
@@ -56,6 +59,28 @@ memory where a browser blocks that.
 use. The result is shown as an open gesture on the document, so keeping it is `commit` and putting it
 back is `cancel`. Locked nodes, and everything outside the selection, stay. The rest is fitted around
 them. A cable gets a relaxed curve, or the engine's route if the curve would run behind a node.
+
+## Speed
+
+Measured with `pnpm bench:app` on 2026-12-25: finished app, 1920x1080, i7-14700. The screen runs at
+200 Hz, so 5 ms is the shortest frame possible. All times are in ms.
+
+| Scenario                                      | Target p95 | RTX 4060 p95 | Intel UHD 770 p95 |
+| --------------------------------------------- | ---------- | ------------ | ----------------- |
+| 50 nodes, 100 cables, drag one with 10 cables | 16.7       | 5.1          | 5.2               |
+| 250 nodes, 500 cables, pan                    | 16.7       | 5.1          | 5.6               |
+| 250 nodes, 500 cables, zoom                   | 16.7       | 5.1          | 5.4               |
+| 1,000 nodes, 2,000 cables, pan                | none       | 5.1          | 6.3               |
+| 1,000 nodes, 2,000 cables, zoom               | none       | 5.1          | 9.9               |
+| 1,000 nodes, 2,000 cables, drag one           | none       | 10           | 18.9              |
+
+- Idle for 5 seconds: no frames and no draw calls on either card.
+- Pointer to drawn cable, p95: 4.3 on the RTX 4060 with 100 cables, 15.2 with 2,000.
+- Opening 1,000 nodes and 2,000 cables: 204 on the RTX 4060, 315 on the Intel.
+- On the Intel, the first selection in a large workspace can pause once, for 175 to 440 ms. It does not
+  repeat.
+- Memory over 2,400 edits: 21.1 MB after the first 400, 22.3 MB at the end. Page elements, listeners,
+  textures and buffers stay the same after the first round.
 
 ## State
 

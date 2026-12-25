@@ -71,3 +71,22 @@ Newest last. Each entry says what was chosen, why, and what it replaces in the p
 - **The font comparison was skipped.** The plan wanted Archivo compared with two others on real
   labels. The others would have needed packages that were not approved. Archivo reads well at every
   size that was checked.
+
+## Phase 7
+
+- **A quick flick keeps the cable where it was let go.** Firefox and WebKit showed the flaw: they deliver
+  a fast drag in a few frames, and the cable could end up 200 px away. Release now follows the hand to
+  its last position and slows the whole cable, not only the held point. Speed at release is limited to
+  300 px/s, down from 400.
+- **Pixi's clock is advanced by the app's own frame loop.** On its own it kept the page awake while idle.
+- **Node pictures are painted in main memory.** On the graphics card, reading them back caused pauses of
+  35 to 75 ms after zooming.
+- **Only changed cables are compared after an edit.** Dragging one of 1,000 nodes went from 45 to 15 ms a
+  frame on the Intel graphics.
+- **One pause is accepted:** the first selection in a very large workspace on the Intel graphics.
+- **Ties are light in the dark theme.** They were nearly the color of the table and looked like gaps.
+- **A loose cable joins a bundle with the same key that makes one.** Select it with a cable or tie of the
+  bundle and press `B`. Before, that pulled the tied cable out of its bundle.
+- **No worker for the physics.** The measurements give no reason for one.
+- **Accessibility checks wait until a panel has faded in.** WebKit was sometimes measured halfway through
+  a fade and reported low contrast that nobody sees. Fully visible panels had no such finding.

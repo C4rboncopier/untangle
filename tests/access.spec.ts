@@ -3,8 +3,13 @@ import type { Page } from '@playwright/test'
 import { expect, test } from './table'
 
 async function problems(page: Page) {
-  // Colors halfway through a fade are not the ones people read.
-  await page.evaluate(() => Promise.allSettled(document.getAnimations().map((a) => a.finished)))
+  // Colors halfway through a fade are not the ones people read. A panel that was only just added has
+  // no animation yet, just the mark that one is about to start.
+  await page.waitForFunction(
+    () =>
+      !document.querySelector('[data-starting-style], [data-ending-style]') &&
+      document.getAnimations().every((a) => a.playState === 'finished' && !a.pending),
+  )
   const { violations } = await new AxeBuilder({ page }).analyze()
   return violations.flatMap(({ id, nodes }) => {
     // Menus open at the end of the page, outside its landmarks. That is how menus work: the button
