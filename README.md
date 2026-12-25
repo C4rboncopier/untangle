@@ -75,6 +75,7 @@ The browser tests need `pnpm exec playwright install` once. The benchmarks are `
 | [docs/SCHEMA.md](docs/SCHEMA.md)             | The file format                       |
 | [docs/DECISIONS.md](docs/DECISIONS.md)       | What was chosen and why               |
 | [docs/PROGRESS.md](docs/PROGRESS.md)         | What is done and what is next         |
+| [docs/TRIAL.md](docs/TRIAL.md)               | How to try it with a few people       |
 
 Built with TypeScript, PixiJS, React, Zustand, Base UI and ELK. ELK is licensed under EPL-2.0 or
 GPL-3.0-or-later. Untangle itself has no license yet.

@@ -26,10 +26,15 @@ The commands are in `AGENTS.md`.
 
 1. **Sounds.** They were measured for length and loudness and never heard.
 2. **License and name**, before publishing. "Untangle" is also the name of a kind of puzzle.
-3. **The trial:** three to five people do a real task here and in the tool they normally use.
+3. **The trial:** three to five people do a real task here and in the tool they normally use. The guide
+   is `docs/TRIAL.md`.
 
 ## Known flaws
 
+- **A plug dropped on a node, or on a port that refuses it, disconnects its cable.** It should return to
+  its port, as `docs/DECISIONS.md` says. In `unplug` in `src/interaction/pointer.ts`, `target` finds the
+  held plug itself under the pointer. People meet this when they drag a second cable from a port in use
+  and press the plug. `Ctrl+Z` brings the cable back.
 - A cable pulled into a wide curve long ago keeps that curve after its node moves. `R` straightens it.
 - Cables look slightly wavy while a node is being carried, and calm down when it stops.
 - An unplugged cable in the hand has a small hook near its plug.
