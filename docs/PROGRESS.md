@@ -4,7 +4,7 @@ To continue: read this file, then `docs/DECISIONS.md`. The full plan is `docs/PL
 
 | Phase                     | State                                                           |
 | ------------------------- | --------------------------------------------------------------- |
-| 1. Cable prototype        | Done. Waiting for the owner's own feel test.                    |
+| 1. Cable prototype        | Done. The owner approved the feel on 2026-12-25.                |
 | 2. Workspace              | Done                                                            |
 | 3. Connections            | Done                                                            |
 | 4. Clips, bundles, groups | Done. Node collision left out (optional in the plan).           |
@@ -24,11 +24,9 @@ The commands are in `AGENTS.md`.
 
 ## Waiting for the owner
 
-1. **Feel.** Pull, clip and bundle some cables. The feel passed its measurements, but no person has
-   judged it.
-2. **Sounds.** They were measured for length and loudness and never heard.
-3. **License and name**, before publishing. "Untangle" is also the name of a kind of puzzle.
-4. **The trial:** three to five people do a real task here and in the tool they normally use.
+1. **Sounds.** They were measured for length and loudness and never heard.
+2. **License and name**, before publishing. "Untangle" is also the name of a kind of puzzle.
+3. **The trial:** three to five people do a real task here and in the tool they normally use.
 
 ## Known flaws
 

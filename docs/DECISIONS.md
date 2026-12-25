@@ -93,3 +93,8 @@ Newest last. Each entry says what was chosen, why, and what it replaces in the p
 - **Pictures go to Pixi as an `ImageSource`.** With a `CanvasSource`, about one size in ten came out blank
   after zooming, because of a rounding error. A picture taken at 150% screen scaling showed it. All the
   tests had run at 100%, at zooms that happened to work.
+
+## After phase 7
+
+- **The owner approved the feel of the cables**, 2026-12-25, with drag 6, friction 2500, stiffness 1000,
+  smallest curve 18 px and slack 5%. Changing these in `src/cables/tuning.ts` needs a new feel test.
