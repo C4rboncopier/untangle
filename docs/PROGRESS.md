@@ -31,10 +31,8 @@ The commands are in `AGENTS.md`.
 
 ## Known flaws
 
-- **A plug dropped on a node, or on a port that refuses it, disconnects its cable.** It should return to
-  its port, as `docs/DECISIONS.md` says. In `unplug` in `src/interaction/pointer.ts`, `target` finds the
-  held plug itself under the pointer. People meet this when they drag a second cable from a port in use
-  and press the plug. `Ctrl+Z` brings the cable back.
+- Starting a second cable from a port in use means pressing the half of the port inside the node. That
+  is easy to miss: pressing the plug takes hold of the first cable. Worth watching in the trial.
 - A cable pulled into a wide curve long ago keeps that curve after its node moves. `R` straightens it.
 - Cables look slightly wavy while a node is being carried, and calm down when it stops.
 - An unplugged cable in the hand has a small hook near its plug.

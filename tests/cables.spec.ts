@@ -71,6 +71,41 @@ test('a plug let go near its own port goes back', async ({ table, page }) => {
   await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
 })
 
+for (const [place, over] of [
+  ['a port that refuses it', 'port'],
+  ['a refusing port that has a plug', 'port in use'],
+  ['the middle of a node', 'node'],
+] as const) {
+  test(`a plug let go on ${place} goes back`, async ({ table, page }) => {
+    await table.load({ A: [200, 200], B: [700, 200], C: [700, 460], D: [200, 460] }, [
+      ['A', 'B'],
+      ...(over === 'port in use' ? ([['D', 'C']] as [string, string][]) : []),
+    ])
+    const wires = await table.wires()
+    const to = over === 'node' ? await table.title('C') : await table.port('C', 'left')
+    await table.drag(await table.port('A', 'right', 8), to)
+    expect(await table.wires()).toEqual(wires)
+    await expect(page.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    await table.rest()
+    const { x, y } = await page.evaluate(() => {
+      const ws = window.untangle
+      const at = ws.world.end(ws.doc.cableOrder[0], 0)!
+      return ws.view.toScreen(at)
+    })
+    const home = await table.port('A', 'right')
+    const top = await page.evaluate(() => window.untangle.host.getBoundingClientRect().y)
+    expect(Math.hypot(x - home.x, y + top - home.y)).toBeLessThan(1)
+  })
+}
+
+test('a new cable let go on a refusing port that has a plug goes away', async ({ table, page }) => {
+  await table.load({ A: [200, 200], B: [600, 400], C: [1000, 200] }, [['B', 'C']])
+  await table.drag(await table.port('A', 'right'), await table.port('B', 'right'))
+  await expect(page.getByRole('menu')).toHaveCount(0)
+  expect(await table.wires()).toEqual(['B > C'])
+  expect(await page.evaluate(() => window.untangle.draft)).toBeNull()
+})
+
 test('two nodes can be connected without a pointer', async ({ table, page }) => {
   await table.load({ A: [200, 200], B: [700, 400] })
   await page.keyboard.press('c')

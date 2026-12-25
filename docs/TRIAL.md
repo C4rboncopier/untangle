@@ -14,7 +14,7 @@ engineering students or network administrators. One at a time. Plan an hour, and
 - Let them play with the "Office network" example for three minutes, so the novelty wears off a little.
   Then choose "New workspace" in the menu at the top left, and "Rename" it to P1, P2 and so on.
 - Show them one thing: to start another cable from a port in use, press the half of the port inside
-  the box. Pressing the plug pulls its cable out. `Ctrl+Z` brings it back.
+  the box. Pressing the plug takes hold of the cable that is already there.
 
 ## The task, once in each tool
 

@@ -111,6 +111,37 @@ export class Pointer {
     return this.drag !== null
   }
 
+  private portAt(p: Point): Target | null {
+    const reach = 11 * Math.max(1, 1 / this.ws.view.zoom)
+    for (const n of Object.values(this.ws.doc.nodes).reverse()) {
+      if (!inside(p, n, reach)) continue
+      for (const port of n.ports) {
+        const at = portPoint(n, port)
+        // Inside the node the sensitive area is deeper, so an occupied port can still be used.
+        const depth = -((p.x - at.x) * at.dir.x + (p.y - at.y) * at.dir.y)
+        const across = Math.abs((p.x - at.x) * at.dir.y) + Math.abs((p.y - at.y) * at.dir.x)
+        if (depth >= -reach && depth <= reach && across <= reach) {
+          return { kind: 'port', end: { nodeId: n.id, portId: port.id } }
+        }
+      }
+    }
+    return null
+  }
+
+  private nodeAt(p: Point): Target | null {
+    const nodes = Object.values(this.ws.doc.nodes).reverse()
+    const node = nodes.find((n) => inside(p, n, 0))
+    return node ? { kind: 'node', id: node.id } : null
+  }
+
+  /**
+   * The port or node a plug is let go on. Not the same as `target`, which finds plugs first: the one
+   * in hand is always under the pointer.
+   */
+  private landing(p: Point): Target | null {
+    return this.portAt(p) ?? this.nodeAt(p)
+  }
+
   /** What is under a world position, nearest thing first. */
   target(p: Point): Target | null {
     const { doc, world, view, selected } = this.ws
@@ -135,28 +166,16 @@ export class Pointer {
       }
     }
 
-    const nodes = Object.values(doc.nodes).reverse()
-    const reach = 11 * loose
-    for (const n of nodes) {
-      if (!inside(p, n, reach)) continue
-      for (const port of n.ports) {
-        const at = portPoint(n, port)
-        // Inside the node the sensitive area is deeper, so an occupied port can still be used.
-        const depth = -((p.x - at.x) * at.dir.x + (p.y - at.y) * at.dir.y)
-        const across = Math.abs((p.x - at.x) * at.dir.y) + Math.abs((p.y - at.y) * at.dir.x)
-        if (depth >= -reach && depth <= reach && across <= reach) {
-          return { kind: 'port', end: { nodeId: n.id, portId: port.id } }
-        }
-      }
-    }
+    const port = this.portAt(p)
+    if (port) return port
     if (selected.size === 1) {
       const n = doc.nodes[[...selected][0]]
       if (n && !n.locked && Math.hypot(n.x + n.w - p.x, n.y + n.h - p.y) < 9 * loose) {
         return { kind: 'corner', id: n.id }
       }
     }
-    const node = nodes.find((n) => inside(p, n, 0))
-    if (node) return { kind: 'node', id: node.id }
+    const node = this.nodeAt(p)
+    if (node) return node
 
     for (const c of Object.values(doc.connections)) {
       for (const k of c.cable.clips) {
@@ -527,8 +546,8 @@ export class Pointer {
           ws.finishDraft(near)
           return
         }
-        const over = this.target(p)
-        if (over?.kind === 'port' || over?.kind === 'node') {
+        const over = this.landing(p)
+        if (over) {
           ws.endDraft()
           if (over.kind === 'port' && over.end.portId !== from.portId) ws.sound('refuse')
           return
@@ -583,8 +602,7 @@ export class Pointer {
           ws.sound('seat')
           return
         }
-        const over = this.target(p)
-        if (!near && strayed && over?.kind !== 'node' && over?.kind !== 'port') {
+        if (!near && strayed && !this.landing(p)) {
           ws.heldPlug = null
           ws.scene.marks.raised = null
           ws.store.transact('Disconnect', (d) => disconnect(d, [id]))
