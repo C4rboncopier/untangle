@@ -12,7 +12,7 @@ import {
 } from '../document/ops'
 import type { Doc, Id } from '../document/types'
 import { genericNode } from '../presets/nodes'
-import { applyArrangement, arrange } from './arrange'
+import { applyArrangement, arrange, runsBehind } from './arrange'
 import { measure } from './measure'
 
 const elk = new ELK()
@@ -142,4 +142,32 @@ test('a workspace with no connections still gets laid out without overlaps', asy
   const doc = createDoc('Loose')
   for (let i = 0; i < 9; i++) addNode(doc, createNode(genericNode, { x: i * 5, y: i * 5 }))
   expect(overlaps(await untangle(doc))).toEqual([])
+})
+
+/** Cables that pass behind a node they are not plugged into. */
+function hidden(doc: Doc): string[] {
+  return Object.values(doc.connections)
+    .filter((c) => runsBehind(doc, c.id))
+    .map((c) => `${doc.nodes[c.from.nodeId].name} to ${doc.nodes[c.to.nodeId].name}`)
+}
+
+test('cables that skip over a node go around it', async () => {
+  // Chains with shortcuts, in every size, so that routes with one, two and more bends turn up.
+  for (let count = 3; count <= 9; count++) {
+    const doc = createDoc('Skips')
+    const ids = Array.from({ length: count }, (_, i) =>
+      addNode(doc, { ...createNode(genericNode, { x: 0, y: i * 100 }), name: `N${i}` }),
+    )
+    const wire = (a: number, b: number) =>
+      connect(
+        doc,
+        { nodeId: ids[a], portId: doc.nodes[ids[a]].ports[1].id },
+        { nodeId: ids[b], portId: doc.nodes[ids[b]].ports[0].id },
+        'orange',
+      )
+    for (let i = 1; i < count; i++) wire(i - 1, i)
+    for (let i = 2; i < count; i++) wire(i - 2, i)
+    if (count > 4) wire(0, count - 1)
+    expect(hidden(await untangle(doc)), `${count} nodes`).toEqual([])
+  }
 })

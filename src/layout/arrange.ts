@@ -67,7 +67,7 @@ export async function arrange(
   const usable = new Map<Id, Point[]>()
   for (const c of Object.values(doc.connections)) {
     const route = routes.get(c.id)
-    if (!route || route.length < 2 || !kept(c.from.nodeId) || !kept(c.to.nodeId)) continue
+    if (!route || !kept(c.from.nodeId) || !kept(c.to.nodeId)) continue
     usable.set(
       c.id,
       route.map((p) => ({ x: Math.round(p.x + offset.x), y: Math.round(p.y + offset.y) })),
@@ -96,15 +96,20 @@ export function applyArrangement(doc: Doc, { nodes, routes }: Arrangement): void
     c.cable.clips = c.cable.clips.filter((k) => k.locked)
     const from = endPoint(doc, c.from)
     const to = endPoint(doc, c.to)
-    const route = c.cable.clips.length === 0 && routes.get(c.id)
+    // A fresh cable hangs a little loose, which looks best but may take it behind a node. Then
+    // the engine's way round is next, and pulling it straight comes last.
+    c.cable.path = []
+    if (c.cable.clips.length > 0 || !from || !to || !runsBehind(doc, c.id)) continue
     const out = (p: Point & { dir: Point }) => ({
       x: p.x + p.dir.x * STUB,
       y: p.y + p.dir.y * STUB,
     })
-    c.cable.path =
-      route && from && to
-        ? [{ x: from.x, y: from.y }, out(from), ...route, out(to), { x: to.x, y: to.y }]
-        : []
+    for (const points of [routes.get(c.id) ?? [], []]) {
+      const [start, end] = [from, to].map(({ x, y }) => ({ x, y }))
+      c.cable.path = [start, out(from), ...points, out(to), end]
+      if (!runsBehind(doc, c.id)) break
+      c.cable.path = []
+    }
   }
   for (const b of Object.values(doc.bundles)) {
     if (!b.members.some((id) => relaid.has(id)) || b.ties.some((t) => t.locked)) continue
@@ -115,6 +120,18 @@ export function applyArrangement(doc: Doc, { nodes, routes }: Arrangement): void
     b.ties = ties.map((t) => ({ id: newId(), ...t, locked: false }))
     b.members = laneOrder(doc, b.members, ties[0].angle)
   }
+}
+
+/** Whether a cable passes behind a node it is not plugged into. */
+export function runsBehind(doc: Doc, id: Id): boolean {
+  const c = doc.connections[id]
+  const line = shapeOf(doc, id)
+  return Object.values(doc.nodes).some(
+    (n) =>
+      n.id !== c.from.nodeId &&
+      n.id !== c.to.nodeId &&
+      line.some((p) => p.x > n.x && p.x < n.x + n.w && p.y > n.y && p.y < n.y + n.h),
+  )
 }
 
 function toGraph(doc: Doc, nodes: readonly Node[]): ElkNode {
