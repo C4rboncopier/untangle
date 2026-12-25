@@ -12,9 +12,12 @@
     "lint": "biome check .",
     "format": "biome check --write .",
     "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test:e2e": "playwright test --project=chromium",
+    "test:browsers": "playwright test --project=firefox --project=webkit",
     "test:build": "playwright test -c playwright.build.config.ts",
-    "bench": "node bench/run.mjs"
+    "bench": "node bench/run.mjs",
+    "bench:app": "node bench/app.mjs",
+    "bench:memory": "node bench/memory.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

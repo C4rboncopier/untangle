@@ -37,6 +37,13 @@ describe('DocumentStore', () => {
     expect(store.doc).toBe(after)
   })
 
+  test('only the last 200 edits are kept', () => {
+    const { store, a } = setup()
+    for (let i = 0; i < 230; i++) store.transact('Move', (d) => moveNodes(d, [a], 1, 0))
+    while (store.canUndo) store.undo()
+    expect(store.doc.nodes[a].x).toBe(30)
+  })
+
   test('an edit that changes nothing leaves no history', () => {
     const { store, a } = setup()
     store.transact('Move', (d) => moveNodes(d, [a], 0, 0))

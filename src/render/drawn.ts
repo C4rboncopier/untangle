@@ -21,7 +21,9 @@ export class Drawn extends Sprite {
     const resized = this.picture.width !== width || this.picture.height !== height
     this.picture.width = width
     this.picture.height = height
-    const ctx = this.picture.getContext('2d')!
+    // Painted in memory: copying many small pictures from one graphics context to another stalls the
+    // browser for up to 75 ms.
+    const ctx = this.picture.getContext('2d', { willReadFrequently: true })!
     ctx.setTransform(scale, 0, 0, scale, margin * scale, margin * scale)
     paint(ctx)
     if (resized || scale !== this.drawnScale || this.texture === Texture.EMPTY) {

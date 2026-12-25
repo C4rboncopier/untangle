@@ -131,4 +131,11 @@ export class CableMesh extends Mesh<MeshGeometry, Shader> {
     }
     geometry.indexCount = ribbon.indexCount
   }
+
+  /** Pixi would leave the shape on the graphics card. */
+  override destroy(): void {
+    const { geometry } = this
+    super.destroy()
+    geometry.destroy(true)
+  }
 }

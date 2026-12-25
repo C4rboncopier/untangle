@@ -9,6 +9,7 @@ import {
   type Shader,
   Sprite,
   Texture,
+  Ticker,
   TilingSprite,
   WebGLRenderer,
 } from 'pixi.js'
@@ -161,6 +162,8 @@ export class Scene {
   }
 
   static async create(world: CableWorld, view: Viewport): Promise<Scene> {
+    // Pixi's own clock would wake up on every frame, forever. `render` moves it on instead.
+    Ticker.system.autoStart = false
     const renderer = new WebGLRenderer()
     await renderer.init({
       antialias: true,
@@ -260,7 +263,11 @@ export class Scene {
       this.dropCable(v)
       this.cables.delete(id)
     }
-    for (const c of Object.values(doc.connections)) this.syncCable(c)
+    for (const c of Object.values(doc.connections)) {
+      // A cable that only moved is noticed when drawing. Redoing all of them on every step of a
+      // drag would cost far more than the drag itself.
+      if (!before || this.cables.get(c.id)?.connection !== c) this.syncCable(c)
+    }
     if (doc.cableOrder !== this.order) this.sortCables(doc.cableOrder)
     if (!before || before.bundles !== doc.bundles) this.syncTies(doc)
     if (!before || before.groups !== doc.groups || before.nodes !== doc.nodes) this.syncGroups(doc)
@@ -625,6 +632,8 @@ export class Scene {
     const waiting = this.sharpen()
     this.drawOverlay()
     this.renderer.render(this.stage)
+    // Pixi frees graphics memory that has gone unused.
+    Ticker.system.update()
     return this.glide !== null || this.dim !== wanted || waiting || this.leaving.length > 0
   }
 
