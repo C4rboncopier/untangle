@@ -42,6 +42,8 @@ Open http://localhost:5173 and pick one of the two examples. `pnpm build` writes
 Settings hold the theme, high contrast, text size, reduced motion, snapping and sounds. The outline
 (`O`) lists nodes and connections as text, for screen readers and for anyone who prefers a list.
 
+![An office network with four bundled cables, light theme](docs/images/office-light.png)
+
 ## Limits
 
 - A workspace holds up to 2,000 nodes and 5,000 connections.
