@@ -63,7 +63,7 @@ function backOut(ws: Workspace): void {
   const ui = ws.ui.getState()
   if (ws.pointer.cancel()) return
   if (ui.proposal) cancelProposal(ws)
-  else if (ui.library) ws.ui.setState({ library: false })
+  else if (ui.side) ws.ui.setState({ side: null })
   else if (ui.trace) ws.ui.setState({ trace: false })
   else ws.select([])
 }

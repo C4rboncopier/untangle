@@ -8,6 +8,7 @@ import { Dialogs } from './Dialogs'
 import { Inspector } from './Inspector'
 import { Library } from './Library'
 import { Menus } from './Menus'
+import { Outline } from './Outline'
 import { Empty, Hint, LayoutBar, Notice, Rename } from './Overlays'
 import { TopBar } from './TopBar'
 
@@ -68,6 +69,7 @@ export function App({ workspace }: { workspace: Workspace }) {
               <Empty />
               <Rename />
               <Library />
+              <Outline />
               <Inspector />
               <Hint />
               <Notice />

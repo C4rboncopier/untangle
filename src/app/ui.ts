@@ -18,8 +18,8 @@ export interface UiState {
   renaming: Id | null
   menu: Menu | null
   dialog: Dialog | null
-  library: boolean
-  outline: boolean
+  /** The panel on the left, if one is open. */
+  side: 'library' | 'outline' | null
   /** Keeps the selection lit and dims the rest. */
   trace: boolean
   /** An automatic layout waiting to be applied or cancelled. */
@@ -34,8 +34,7 @@ export function createUi() {
     renaming: null,
     menu: null,
     dialog: null,
-    library: false,
-    outline: false,
+    side: null,
     trace: false,
     proposal: null,
     notice: null,

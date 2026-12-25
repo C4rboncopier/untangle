@@ -4,6 +4,7 @@ import { applyProposal, cancelProposal, describeProposal } from '../app/untangle
 import type { Workspace } from '../app/workspace'
 import { renameGroup, updateNode } from '../document/ops'
 import { useDoc, useUi, useView, useWorkspace } from './context'
+import { ExampleButtons } from './Workspaces'
 
 /** Text field laid over a node or group while it is being named. */
 export function Rename() {
@@ -133,7 +134,9 @@ export function LayoutBar() {
 export function Empty() {
   const ws = useWorkspace()
   const empty = useDoc((d) => Object.keys(d.nodes).length === 0)
-  if (!empty) return null
+  // With the library open, this is where the first node will be dropped.
+  const choosing = useUi((s) => s.side === 'library')
+  if (!empty || choosing) return null
   return (
     <div className="empty">
       <p>Double-click anywhere to add a node.</p>
@@ -142,6 +145,10 @@ export function Empty() {
           Browse nodes
         </button>
       </div>
+      <section aria-label="Examples">
+        <p>Or take an example apart:</p>
+        <ExampleButtons />
+      </section>
     </div>
   )
 }

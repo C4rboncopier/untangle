@@ -315,6 +315,14 @@ kbd {
   max-width: 46ch;
 }
 
+.empty section {
+  margin-top: 26px;
+}
+
+.empty .workspaces {
+  margin-top: 10px;
+}
+
 .empty button {
   color: var(--text);
   font-size: 1rem;
@@ -427,7 +435,7 @@ kbd {
   background: var(--panel);
 }
 
-.library {
+.side {
   left: 0;
   width: 212px;
   border-right: 1px solid var(--line);
@@ -468,17 +476,42 @@ kbd {
   font-weight: 620;
 }
 
-.library .panel-body {
+.side .panel-body {
   padding-inline: 6px;
 }
 
-.library h3 {
+.side h3 {
   padding-inline: 8px;
 }
 
-.library .menu-item {
+.side .menu-item {
   width: 100%;
   touch-action: none;
+}
+
+.outline-node {
+  /* Long lists stay quick: rows out of view are not laid out. */
+  content-visibility: auto;
+  contain-intrinsic-height: auto 60px;
+}
+
+.side .outline-node .row-button {
+  width: 100%;
+  margin: 0;
+  font-weight: 580;
+}
+
+.outline-node [aria-pressed='true'] {
+  background: var(--hover);
+}
+
+.outline-node li {
+  padding: 0 8px 3px 20px;
+  color: var(--muted);
+}
+
+.outline-node li:last-child {
+  padding-bottom: 8px;
 }
 
 .field {

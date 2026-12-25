@@ -25,6 +25,9 @@ const anything = (ws: Workspace) => Object.keys(ws.doc.nodes).length > 0
 
 let clipboard: { doc: Doc; ids: Id[]; pasted: number } | null = null
 
+const toggleSide = (ws: Workspace, side: 'library' | 'outline') =>
+  ws.ui.setState((s) => ({ side: s.side === side ? null : side }))
+
 function placeCopies(ws: Workspace, label: string, copy: (d: Doc) => Id[]): void {
   const made = ws.store.transact(label, copy)
   if (made.length > 0) ws.select(made)
@@ -150,7 +153,7 @@ export const commands: Command[] = [
     label: 'Open node library',
     group: 'Edit',
     keys: ['a'],
-    run: (ws) => ws.ui.setState((s) => ({ library: !s.library })),
+    run: (ws) => toggleSide(ws, 'library'),
   },
   {
     id: 'rename',
@@ -417,10 +420,10 @@ export const commands: Command[] = [
   },
   {
     id: 'outline',
-    label: 'Show outline',
+    label: 'Outline',
     group: 'View',
     keys: ['o'],
-    run: (ws) => ws.ui.setState((s) => ({ outline: !s.outline })),
+    run: (ws) => toggleSide(ws, 'outline'),
   },
   {
     id: 'commands',

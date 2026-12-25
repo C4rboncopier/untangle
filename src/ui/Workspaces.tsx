@@ -1,11 +1,12 @@
 import { Copy, FileUp, Plus, Trash2 } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useStore } from 'zustand'
 import { pickFile } from '../app/files'
 import type { Workspace } from '../app/workspace'
 import type { Doc } from '../document/types'
+import { buildExample, examples } from '../presets/examples'
 import type { Summary } from '../storage/library'
-import type { Sketch } from '../storage/sketch'
+import { type Sketch, sketchOf } from '../storage/sketch'
 import { useDoc, useWorkspace } from './context'
 import { IconButton } from './controls'
 import { counted } from './counted'
@@ -76,7 +77,7 @@ export function Workspaces({ close }: { close: () => void }) {
           Nothing saved yet. A workspace is kept as soon as you add something.
         </p>
       )}
-      <ul className="workspaces">
+      <ul className="workspaces" aria-label="Saved in this browser">
         {list?.map((s) => (
           <li key={s.id} aria-current={s.id === open || undefined}>
             <button
@@ -142,6 +143,10 @@ export function Workspaces({ close }: { close: () => void }) {
           </li>
         ))}
       </ul>
+      <section>
+        <h3>Examples</h3>
+        <ExampleButtons onOpen={close} />
+      </section>
       {unsafeStorage() && (
         <p className="quiet">
           Safari can clear saved workspaces after seven days without a visit. Export a file to keep
@@ -149,6 +154,35 @@ export function Workspaces({ close }: { close: () => void }) {
         </p>
       )}
     </div>
+  )
+}
+
+/** Each opens as a new workspace, so an example can be changed freely. */
+export function ExampleButtons({ onOpen }: { onOpen?: () => void }) {
+  const ws = useWorkspace()
+  const sketches = useMemo(() => examples.map((e) => sketchOf(buildExample(e))), [])
+  return (
+    <ul className="workspaces" aria-label="Examples">
+      {examples.map((e, i) => (
+        <li key={e.name}>
+          <button
+            type="button"
+            className="workspace"
+            onClick={async () => {
+              onOpen?.()
+              await ws.session.create(buildExample(e))
+              ws.fit()
+            }}
+          >
+            <Thumbnail sketch={sketches[i]} />
+            <span className="workspace-text">
+              <span>{e.name}</span>
+              <span className="quiet">{e.about}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+    </ul>
   )
 }
 

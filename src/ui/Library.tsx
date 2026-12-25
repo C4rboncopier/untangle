@@ -9,7 +9,7 @@ import { IconButton } from './controls'
 /** Nodes to add, by click or by dragging onto the table. */
 export function Library() {
   const ws = useWorkspace()
-  const open = useUi((s) => s.library)
+  const open = useUi((s) => s.side === 'library')
   const first = useRef<HTMLButtonElement>(null)
   /** The click that follows a drag must not add a second node. */
   const dragged = useRef(false)
@@ -19,7 +19,7 @@ export function Library() {
   if (!open) return null
 
   const close = () => {
-    ws.ui.setState({ library: false })
+    ws.ui.setState({ side: null })
     ws.scene.canvas.focus()
   }
 
@@ -64,7 +64,7 @@ export function Library() {
   }
 
   return (
-    <aside className="panel library" aria-label="Node library">
+    <aside className="panel side" aria-label="Node library">
       <div className="panel-head">
         <h2>Nodes</h2>
         <IconButton icon={X} label="Close" onClick={close} />

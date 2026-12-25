@@ -90,7 +90,10 @@ export class Workspace {
     for (const c of Object.values(this.doc.connections)) this.addCable(c, this.doc)
     this.scene = await Scene.create(this.world, this.view)
     host.prepend(this.scene.canvas)
-    this.scene.canvas.tabIndex = 0
+    const { canvas } = this.scene
+    canvas.tabIndex = 0
+    canvas.setAttribute('role', 'application')
+    canvas.setAttribute('aria-label', 'Diagram. Press O for a list of its nodes and connections.')
     this.pointer = new Pointer(this)
 
     const resize = new ResizeObserver(() => {

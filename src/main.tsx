@@ -3,6 +3,7 @@ import './ui/ui.css'
 import { createRoot } from 'react-dom/client'
 import { Session } from './app/session'
 import { Workspace } from './app/workspace'
+import { createPlayer } from './audio/player'
 import { createDoc } from './document/ops'
 import { createSettings } from './settings/settings'
 import { openLibrary } from './storage/library'
@@ -22,7 +23,8 @@ function safeStorage(): Pick<Storage, 'getItem' | 'setItem'> {
 
 async function start(): Promise<void> {
   const storage = safeStorage()
-  const workspace = new Workspace(createDoc('Untitled'), createSettings(storage))
+  const settings = createSettings(storage)
+  const workspace = new Workspace(createDoc('Untitled'), settings)
   const library = await openLibrary()
   const session = new Session(workspace.store, library, {
     view: () => workspace.shown.getState(),
@@ -37,6 +39,7 @@ async function start(): Promise<void> {
     },
   })
   workspace.session = session
+  workspace.sound = createPlayer(settings)
 
   const known = await library.list()
   const last = known.find((s) => s.id === storage.getItem(LAST)) ?? known[0]
