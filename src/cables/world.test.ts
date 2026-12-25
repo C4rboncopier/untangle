@@ -259,6 +259,47 @@ describe('grabbing', () => {
   })
 })
 
+describe('tidying', () => {
+  test('eases a pulled cable back to a clean lay within 0.7 s', () => {
+    const world = makeWorld()
+    world.grab('c', middle(world))
+    world.moveGrab({ x: 200, y: 320 })
+    for (let i = 0; i < 20; i++) world.step(1 / 60)
+    world.release()
+    settle(world)
+    world.tidy('c')
+    expect(settle(world)).toBeLessThanOrEqual(0.7)
+    const clean = layPath(A, right, B, left, defaultTuning.slack)
+    const worst = Math.max(...world.curve('c', 4).map((p) => distanceToPolyline(p, clean)))
+    expect(worst).toBeLessThan(6)
+  })
+
+  test('moves smoothly instead of jumping', () => {
+    const world = makeWorld()
+    world.grab('c', middle(world))
+    world.moveGrab({ x: 200, y: 320 })
+    for (let i = 0; i < 20; i++) world.step(1 / 60)
+    world.release()
+    settle(world)
+    world.tidy('c')
+    const before = world.curve('c', 4)
+    world.step(1 / 60)
+    const after = world.curve('c', 4)
+    const jump = Math.max(...after.map((p) => distanceToPolyline(p, before)))
+    expect(jump).toBeGreaterThan(1)
+    expect(jump).toBeLessThan(70)
+  })
+
+  test('keeps clips where they are', () => {
+    const world = makeWorld()
+    world.setHolds('c', [{ id: 'k', x: 160, y: 150 }])
+    settle(world)
+    world.tidy('c')
+    settle(world)
+    expect(distanceToPolyline({ x: 160, y: 150 }, world.curve('c', 6))).toBeLessThan(0.5)
+  })
+})
+
 describe('clips', () => {
   test('hold the cable at their position while an end moves', () => {
     const world = makeWorld()

@@ -18,7 +18,7 @@ export function projectOnSegment(p: Vec, ax: number, ay: number, bx: number, by:
   const len2 = dx * dx + dy * dy
   if (len2 === 0) return 0
   const t = ((p.x - ax) * dx + (p.y - ay) * dy) / len2
-  return t < 0 ? 0 : t > 1 ? 1 : t
+  return Math.max(0, Math.min(1, t))
 }
 
 export function distanceToPolyline(p: Vec, line: readonly Vec[]): number {

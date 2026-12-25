@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Untangle cable prototype</title>
+    <style>
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1c1e; color: #d9dbdd;
+        font: 13px/1.4 system-ui, sans-serif; }
+      canvas { display: block; touch-action: none; }
+      form { position: fixed; top: 16px; right: 16px; width: 232px; padding: 14px 16px;
+        background: #26282b; border-radius: 4px; display: grid; gap: 10px; }
+      label { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; }
+      label input[type='range'] { grid-column: 1 / -1; width: 100%; margin: 0; accent-color: #d9dbdd; }
+      output, dd { font-variant-numeric: tabular-nums; color: #a2a6aa; margin: 0; }
+      dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; margin: 0; }
+      .check { grid-template-columns: auto 1fr; align-items: center; }
+      button { font: inherit; color: inherit; background: #34373b; border: 0; border-radius: 3px;
+        padding: 6px 10px; cursor: pointer; }
+      button:hover { background: #3d4145; }
+      :focus-visible { outline: 2px solid #d9dbdd; outline-offset: 2px; }
+      p { margin: 0; color: #a2a6aa; }
+    </style>
+  </head>
+  <body>
+    <form id="panel"></form>
+    <script type="module" src="/prototype/main.ts"></script>
+  </body>
+</html>

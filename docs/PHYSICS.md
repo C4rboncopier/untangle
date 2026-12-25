@@ -1,0 +1,58 @@
+# Cable physics
+
+Code: `src/cables/`. No rendering or interface imports are allowed there (lint enforces it).
+
+## Model
+
+A cable is a line of particles joined by distance constraints, lying on a table seen from above.
+Particles 0 and n-1 sit on the ports. If an end has a direction, the next particle is held
+`STUB` px along it, so the cable leaves the port straight.
+
+Time advances in fixed substeps of 1/480 s. A drawn frame runs as many as fit (8 at 60 Hz, 3 or 4
+at 144 Hz), so there is no interpolation and no added delay between pointer and cable. A frame
+simulates at most 50 ms; anything beyond is dropped.
+
+Each substep, in this order:
+
+1. **Predict** free particles from their velocity. Move held particles along their path for the frame.
+2. **Repeat `iterations` times:**
+   1. *Reach limit.* No particle may be further from a held point than the cable between is long.
+   2. *Bends.* The middle particle moves toward the line between its neighbours, and they move the
+      other way. Soft always, firm when tighter than `minRadius`.
+   3. *Lengths.* Alternating sweep direction, so shapes don't lean.
+3. **Friction**, as a position change. A particle that moved less than friction allows goes back
+   exactly. This is what makes a cable truly stop.
+
+The order matters. Running the reach limit last concentrated its correction in one segment, and
+pushing only the outer two particles of a bend stretched the cable. Both were measured (below).
+
+## Behaviour on top of the solver
+
+| Behaviour | How |
+|---|---|
+| Never tethers a node | Rest lengths grow with the distance to cover (`fitLength`) |
+| Takes slack back | Surplus is removed at up to `TAKE_IN_RATE` of the length per second |
+| Carried cables tidy themselves | While an end travels, particles ease toward a fresh lay (`TIDY_DISTANCE`) |
+| Towed cables sweep, handled cables grip | `loose` lowers friction and raises stiffness while an end moves |
+| Always settles | Friction ramps up 0.2 s after the last outside movement |
+| Sleeps | After 0.05 s with no movement. Particles are respaced evenly, then nothing runs. |
+| Recovers from bad numbers | Rebuilt from the last resting shape, with one console warning |
+
+Everything about feel is in `tuning.ts`. Constants at the top of `cable.ts` control the behaviours
+in this table.
+
+## Measurements (2026-12-25, i7-14700)
+
+Stretch of the worst segment while the far end swings in a circle:
+
+| Version | 900 px/s | 2,700 px/s |
+|---|---|---|
+| First version | 52% | 91% |
+| Slack taken in gradually | 44% | 73% |
+| Bend moves all three particles | 7% | 11% |
+| Length change spread over substeps, reach limit first | 3% | 14% |
+
+Shape after the same gesture at 30, 60, 120, 144 and 240 Hz differs by less than 1 px.
+
+Simulation time per frame from `pnpm bench`: 100 cables all moving 1.38 ms median, 1.56 ms p95.
+500 cables at rest: 0.001 ms.

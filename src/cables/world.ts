@@ -82,6 +82,11 @@ export class CableWorld {
     this.cables.get(id)?.moveHold(holdId, to)
   }
 
+  /** Eases a cable back to a clean lay between its ends and clips. */
+  tidy(id: string): void {
+    this.cables.get(id)?.tidy()
+  }
+
   /** Puts a cable straight onto a saved shape, at rest. */
   place(id: string, path: readonly Vec[], holds: readonly Hold[] = []): void {
     if (this.held?.id === id) this.held = null

@@ -7,7 +7,7 @@ export default defineConfig({
   workers: 4,
   reporter: [['list']],
   use: {
-    baseURL: 'http://localhost:4173',
+    baseURL: 'http://localhost:5173',
     viewport: { width: 1280, height: 800 },
     trace: 'retain-on-failure',
   },
@@ -18,8 +18,8 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'pnpm exec vite --port 4173 --strictPort',
-    url: 'http://localhost:4173',
+    command: 'pnpm dev',
+    url: 'http://localhost:5173/prototype.html',
     reuseExistingServer: true,
   },
 })

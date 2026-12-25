@@ -26,10 +26,18 @@ interface Anchor {
   toY: number
 }
 
-/** How far an end moves before leftover slack from earlier handling shrinks by 63%. */
-const TIDY_DISTANCE = 800
+/**
+ * How far an end moves before the cable is 63% of the way back to a clean lay. A nudge keeps the
+ * shape you made. Carrying a node across the table leaves its cables tidy behind it.
+ */
+const TIDY_DISTANCE = 260
 /** Share of its length a cable can take in per second. Faster than this looks like stretching. */
-const TAKE_IN_RATE = 3
+const TAKE_IN_RATE = 10
+/** How long tidying keeps steering a cable toward a clean lay, and how quickly it gets there, s. */
+const TIDY_TIME = 0.4
+const TIDY_EASE = 0.08
+/** How long a cable stays loose after an end stops moving, s. */
+const LOOSE_TIME = 0.1
 /** Seconds without outside movement before friction starts ramping up to force rest. */
 const RAMP_AFTER = 0.2
 /** Seconds with no particle moving before a cable sleeps. */
@@ -67,6 +75,13 @@ export class Cable {
   private free = new Uint8Array(0)
   /** Change of each rest length per substep during the current frame. */
   private restStep = new Float64Array(0)
+  /**
+   * 1 while an end is being carried, fading to 0 after. A towed cable slides easily and
+   * straightens itself; a cable lying still, or handled directly, grips the table.
+   */
+  private loose = 0
+  /** Seconds of tidying left. */
+  private tidying = 0
   private quiet = 0
   private still = 0
   private flip = false
@@ -97,6 +112,8 @@ export class Cable {
     const y = Float64Array.from(points, (p) => p.y)
     this.grab = null
     this.surplus.clear()
+    this.loose = 0
+    this.tidying = 0
     this.holds = holds.map((h) => ({ ...h, index: 0, direct: false }))
     const zero = new Float64Array(points.length)
 
@@ -199,12 +216,19 @@ export class Cable {
     this.wake()
   }
 
+  /** Eases the cable back to a clean lay between its ends and clips. */
+  tidy(): void {
+    this.tidying = TIDY_TIME
+    this.wake()
+  }
+
   /** Takes hold of the cable at particle-space position `at` (index plus fraction). */
   take(at: number): void {
     const low = (this.start.dir ? 1 : 0) + 0.35
     const high = this.n - 1 - (this.end.dir ? 1 : 0) - 0.35
     const [index] = this.remesh([Math.max(low, Math.min(high, at))])
     this.grab = { index, x: this.x[index], y: this.y[index] }
+    this.tidying = 0
     this.wake()
   }
 
@@ -217,6 +241,7 @@ export class Cable {
       this.vy[i] *= MAX_RELEASE_SPEED / speed
     }
     this.grab = null
+    this.loose = Math.max(this.loose, 0.35)
     this.wake()
   }
 
@@ -226,13 +251,16 @@ export class Cable {
     this.remeshIfUneven()
     const anchors = this.anchors(dt)
     const moving = anchors.some((a) => a.fromX !== a.toX || a.fromY !== a.toY)
-    this.quiet = moving ? 0 : this.quiet + dt
+    this.quiet = moving || this.tidying > 0 ? 0 : this.quiet + dt
     this.free.fill(1, 0, this.n)
     for (const a of anchors) this.free[a.index] = 0
     const takingIn = this.fitLength(anchors, tuning, dt, steps)
     const ramp = Math.max(0, this.quiet - RAMP_AFTER) * 20
-    const friction = tuning.friction * (1 + ramp * ramp)
-    for (let s = 1; s <= steps; s++) this.substep(anchors, s / steps, tuning, friction)
+    const friction = tuning.friction * (1 - 0.85 * this.loose) * (1 + ramp * ramp)
+    const stiffness = tuning.stiffness * (1 + 11 * this.loose)
+    for (let s = 1; s <= steps; s++) {
+      this.substep(anchors, s / steps, tuning, stiffness, friction)
+    }
 
     for (const a of anchors) {
       this.vx[a.index] = (a.toX - a.fromX) / dt
@@ -326,6 +354,7 @@ export class Cable {
     )
     const at = new Map(anchors.map((a) => [a.index, a]))
     let busy = false
+    let towed = 0
     this.restStep.fill(0, 0, this.n)
 
     for (let s = 1; s < inner.length; s++) {
@@ -356,12 +385,16 @@ export class Cable {
           Math.hypot(a.toX - a.fromX, a.toY - a.fromY) +
           Math.hypot(b.toX - b.fromX, b.toY - b.fromY)
         let surplus = this.surplus.get(key) ?? 0
-        if (travel > 0) {
+        if (travel > 0 || this.tidying > 0) {
           const before = natural(a.fromX, a.fromY, aDir, b.fromX, b.fromY, bDir, tuning.slack)
           const now = natural(a.toX, a.toY, aDir, b.toX, b.toY, bDir, tuning.slack)
           const stubs = (aDir ? STUB : 0) + (bDir ? STUB : 0)
           const spare = Math.max(0, length - surplus + stubs - before)
-          surplus += before - now + spare * (1 - Math.exp(-travel / TIDY_DISTANCE))
+          const tidied =
+            1 - Math.exp(-travel / TIDY_DISTANCE - (this.tidying > 0 ? dt / TIDY_EASE : 0))
+          surplus += before - now + spare * tidied
+          towed = Math.max(towed, this.tidying > 0 ? Number.POSITIVE_INFINITY : travel / dt)
+          this.easeTowardLay(a, aDir, b, bDir, first, final, tuning.slack, tidied)
         }
         const change = surplus > 0 ? Math.min(surplus, length * TAKE_IN_RATE * dt) : surplus
         wanted = length - change
@@ -377,10 +410,54 @@ export class Cable {
       const change = (Math.max(wanted, least) / length - 1) / steps
       if (change !== 0) for (let i = first; i < final; i++) this.restStep[i] = this.rest[i] * change
     }
-    return busy
+    this.loose = Math.max(this.loose * Math.exp(-dt / LOOSE_TIME), Math.min(1, towed / 200))
+    this.tidying = Math.max(0, this.tidying - dt)
+    return busy || this.tidying > 0
   }
 
-  private substep(anchors: Anchor[], t: number, tuning: Tuning, friction: number): void {
+  /** Moves the particles of one span part of the way toward a freshly laid cable. */
+  private easeTowardLay(
+    a: Anchor,
+    aDir: Vec | null,
+    b: Anchor,
+    bDir: Vec | null,
+    first: number,
+    final: number,
+    slack: number,
+    amount: number,
+  ): void {
+    // Aim for where the ends are at the start of the frame; the substeps carry it the rest.
+    const lay = layPath({ x: a.fromX, y: a.fromY }, aDir, { x: b.fromX, y: b.fromY }, bDir, slack)
+    const total = arcLength(lay)
+    let along = aDir ? STUB : 0
+    let length = along + (bDir ? STUB : 0)
+    for (let i = first; i < final; i++) length += this.rest[i]
+    let k = 1
+    let walked = 0
+    for (let i = first + 1; i < final; i++) {
+      along += this.rest[i - 1]
+      const target = (along / length) * total
+      let step = Math.hypot(lay[k].x - lay[k - 1].x, lay[k].y - lay[k - 1].y)
+      while (k < lay.length - 1 && walked + step < target) {
+        walked += step
+        k++
+        step = Math.hypot(lay[k].x - lay[k - 1].x, lay[k].y - lay[k - 1].y)
+      }
+      const t = step > 0 ? Math.min(1, (target - walked) / step) : 0
+      const x = lay[k - 1].x + (lay[k].x - lay[k - 1].x) * t
+      const y = lay[k - 1].y + (lay[k].y - lay[k - 1].y) * t
+      this.x[i] += (x - this.x[i]) * amount
+      this.y[i] += (y - this.y[i]) * amount
+    }
+  }
+
+  private substep(
+    anchors: Anchor[],
+    t: number,
+    tuning: Tuning,
+    stiffness: number,
+    friction: number,
+  ): void {
     const { x, y, vx, vy, px, py, rest, restStep, free, n } = this
     const h = SUBSTEP
     const damp = Math.exp(-tuning.drag * h)
@@ -398,7 +475,7 @@ export class Cable {
       y[a.index] = a.fromY + (a.toY - a.fromY) * t
     }
 
-    const compliance = 1 / (tuning.stiffness * h * h + 1e-12)
+    const compliance = 1 / (stiffness * h * h + 1e-12)
     for (let k = 0; k < tuning.iterations; k++) {
       this.limitReach(anchors)
       // Bends before lengths: the middle particle moves toward the line between its neighbours and they

@@ -17,7 +17,7 @@ export interface Tuning {
 export const defaultTuning: Readonly<Tuning> = {
   drag: 6,
   friction: 2500,
-  stiffness: 700,
+  stiffness: 1000,
   minRadius: 18,
   slack: 0.05,
   iterations: 2,
