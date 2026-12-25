@@ -32,6 +32,8 @@ const GROUP_HEAD = 34
 /** How long the zoom must hold still before text is redrawn at the new size, ms. */
 const REDRAW_DELAY = 120
 const REDRAW_BUDGET = 5
+/** Empty space around an exported image, world px. */
+const PICTURE_EDGE = 40
 const DIM_TIME = 0.14
 const DIMMED = 0.2
 
@@ -133,6 +135,8 @@ export class Scene {
   private raised: Id | null = null
   private zoom = 0
   private zoomedAt = 0
+  /** Set while an image is being made: texture px per world px. */
+  private pictureScale: number | null = null
 
   private constructor(
     private readonly renderer: Renderer,
@@ -283,7 +287,55 @@ export class Scene {
     )
   }
 
+  /** Paints everything into one image, without selection or grid. Null if it can't be made. */
+  picture(): Promise<Blob | null> {
+    const boxes: Bounds[] = [
+      ...[...this.nodes.values()].map((v) => v.node),
+      ...[...this.groups.values()].map((v) => v.bounds),
+      ...[...this.cables.values()].map(({ box: b }) => ({
+        x: b.left,
+        y: b.top,
+        w: b.right - b.left,
+        h: b.bottom - b.top,
+      })),
+    ]
+    const all = boundsOf(boxes)
+    if (!all) return Promise.resolve(null)
+    const { view, marks, dim } = this
+    const { x, y, zoom, width, height } = view
+    const gridShown = this.grid.visible
+    const w = Math.ceil(all.w + PICTURE_EDGE * 2)
+    const h = Math.ceil(all.h + PICTURE_EDGE * 2)
+    // Graphics cards refuse very large images, so big workspaces get fewer px per unit.
+    this.pictureScale = Math.min(2, 8000 / Math.max(w, h))
+    this.glide = null
+    this.marks = noMarks()
+    this.dim = 0
+    this.grid.visible = false
+    view.resize(w, h)
+    view.set({ x: all.x - PICTURE_EDGE, y: all.y - PICTURE_EDGE, zoom: 1 })
+    this.renderer.resize(w, h, this.pictureScale)
+    for (const v of this.nodes.values()) this.paintNode(v)
+    for (const v of this.cables.values()) this.paintLabel(v)
+    for (const v of this.groups.values()) this.paintGroupLabel(v)
+    this.render(0)
+    // The canvas is copied at this call, so the screen can be put back before it is shown.
+    const image = new Promise<Blob | null>((done) => this.canvas.toBlob(done, 'image/png'))
+
+    this.pictureScale = null
+    this.marks = marks
+    this.dim = dim
+    this.grid.visible = gridShown
+    view.resize(width, height)
+    view.set({ x, y, zoom })
+    this.resize()
+    this.zoomedAt = 0
+    this.render(0)
+    return image
+  }
+
   private wantedScale(): number {
+    if (this.pictureScale) return this.pictureScale
     const step = 2 ** Math.ceil(Math.log2(this.view.zoom) - 0.05)
     return Math.min(4, Math.max(0.5, step)) * window.devicePixelRatio
   }

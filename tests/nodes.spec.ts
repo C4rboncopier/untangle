@@ -25,6 +25,18 @@ test('dragging a node is one step to undo', async ({ table, page }) => {
   expect(await table.node('A')).toMatchObject({ x: 330, y: 290 })
 })
 
+function distanceToLine([x, y]: number[], line: number[][]): number {
+  return Math.min(
+    ...line.slice(1).map(([bx, by], i) => {
+      const [ax, ay] = line[i]
+      const [dx, dy] = [bx - ax, by - ay]
+      const t = ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1)
+      const near = Math.min(1, Math.max(0, t))
+      return Math.hypot(ax + dx * near - x, ay + dy * near - y)
+    }),
+  )
+}
+
 test('moving both ends of a cable keeps the shape it was given', async ({ table, page }) => {
   await table.load({ A: [200, 200], B: [700, 200] }, [['A', 'B']])
   const middle = await table.cable()
@@ -45,11 +57,10 @@ test('moving both ends of a cable keeps the shape it was given', async ({ table,
   await page.keyboard.press('Control+z')
   await table.rest()
   expect(await table.node('B')).toMatchObject({ x: 700, y: 200 })
-  // Saved shapes are compact, so coming back is exact to a pixel, not to the last decimal.
+  // Saved shapes are compact, so the line comes back to within a pixel. The points along it may
+  // be spaced differently, so each is measured to the line and not to its counterpart.
   const back = await shape()
-  before.forEach(([x, y], i) => {
-    expect(Math.hypot(back[i][0] - x, back[i][1] - y)).toBeLessThan(2)
-  })
+  for (const p of before) expect(distanceToLine(p, back)).toBeLessThan(1.5)
 })
 
 test('Escape puts back a node that is being dragged', async ({ table, page }) => {

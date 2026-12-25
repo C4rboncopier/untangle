@@ -5,7 +5,7 @@ import { CableWorld } from '../cables/world'
 import { endPoint, holdsFor } from '../document/holds'
 import { type Bounds, boundsOf, portPoint } from '../document/layout'
 import { addNode, connect, createNode, newId } from '../document/ops'
-import { canConnect, findPort, orient } from '../document/rules'
+import { canConnect, findPort, orient, roomFor } from '../document/rules'
 import { type Picked, pick } from '../document/select'
 import { type Change, DocumentStore } from '../document/store'
 import type { Connection, Doc, End, Id, Node, NodeTemplate, Point } from '../document/types'
@@ -16,6 +16,7 @@ import { cableColors, palettes, type ThemeName } from '../render/palette'
 import { Scene } from '../render/scene'
 import { type View, Viewport } from '../render/viewport'
 import type { SettingsStore, SoundName } from '../settings/settings'
+import type { Session } from './session'
 import { createUi } from './ui'
 
 /** Undo, redo and cancel show the change as a short movement, ms. */
@@ -43,6 +44,8 @@ export class Workspace {
   scene!: Scene
   pointer!: Pointer
   host!: HTMLElement
+  /** Keeps the document saved. Set at startup. */
+  session!: Session
   /** Plays a sound. Set by the audio module. */
   sound: (name: SoundName) => void = () => {}
   /** The view as shown, for the interface to follow. */
@@ -61,8 +64,6 @@ export class Workspace {
     readonly settings: SettingsStore,
   ) {
     this.store = new DocumentStore(doc)
-    this.view.set(doc.viewport)
-    this.world.tuning.slack = doc.settings.slack
     this.world.onRest = (id) => this.rested.add(id)
     this.loop = new FrameLoop((dt) => this.frame(dt))
     this.store.flush = () => {
@@ -74,7 +75,6 @@ export class Workspace {
       }
       this.store.settlePaths(moving)
     }
-    this.addCables(doc)
   }
 
   get doc(): Doc {
@@ -85,6 +85,9 @@ export class Workspace {
   async attach(host: HTMLElement): Promise<void> {
     this.host = host
     this.view.resize(host.clientWidth, host.clientHeight)
+    this.view.set(this.doc.viewport)
+    this.world.tuning.slack = this.doc.settings.slack
+    for (const c of Object.values(this.doc.connections)) this.addCable(c, this.doc)
     this.scene = await Scene.create(this.world, this.view)
     host.prepend(this.scene.canvas)
     this.scene.canvas.tabIndex = 0
@@ -220,10 +223,6 @@ export class Workspace {
     this.loop.request()
   }
 
-  private addCables(doc: Doc): void {
-    for (const c of Object.values(doc.connections)) this.addCable(c, doc)
-  }
-
   private addCable(c: Connection, doc: Doc): void {
     const start = endPoint(doc, c.from)
     const end = endPoint(doc, c.to)
@@ -273,12 +272,14 @@ export class Workspace {
     if (old && c.cable.path.length === 0 && old.cable.path.length > 0) this.world.tidy(c.id)
   }
 
-  /** Applies a new arrangement as visible movement, with every cable laid fresh. */
+  /** Shows an edit as one smooth movement, with the cables it changes put straight in place. */
   glideTo(ms: number, change: () => void): void {
     this.scene.startGlide(this.stillMotion ? 0 : ms)
+    const before = this.doc
     change()
     for (const c of Object.values(this.doc.connections)) {
-      if (c.cable.path.length === 0) this.world.place(c.id, [], holdsFor(this.doc, c.id))
+      if (c === before.connections[c.id] && !this.world.get(c.id)?.awake) continue
+      this.world.place(c.id, c.cable.path, holdsFor(this.doc, c.id))
     }
     this.loop.request()
   }
@@ -428,11 +429,16 @@ export class Workspace {
     this.createNode(genericNode, at)
   }
 
-  /** Adds a node centerd on a point and starts naming it. */
-  createNode(template: NodeTemplate, at: Point, rename = true): Id {
+  /** Adds a node centered on a point and starts naming it. */
+  createNode(template: NodeTemplate, at: Point, rename = true): Id | null {
     const node = createNode(template, at)
     node.x = Math.round(at.x - node.w / 2)
     node.y = Math.round(at.y - node.h / 2)
+    const room = roomFor(this.doc, 1)
+    if (!room.ok) {
+      this.notify(room.reason)
+      return null
+    }
     this.store.transact(`Add ${template.name}`, (d) => {
       addNode(d, node)
     })
@@ -445,6 +451,11 @@ export class Workspace {
   /** Adds a node with the dropped cable already plugged into it. */
   createConnected(template: NodeTemplate, at: Point): boolean {
     if (!this.draft) return false
+    const room = roomFor(this.doc, 1, 1)
+    if (!room.ok) {
+      this.notify(room.reason)
+      return false
+    }
     const from = findPort(this.doc, this.draft.from)
     if (!from) return false
     const node = createNode(template, at)
@@ -488,6 +499,8 @@ export class Workspace {
 
   private viewMoved(): void {
     const { x, y, zoom } = this.view
+    const old = this.shown.getState()
+    if (old.x === x && old.y === y && old.zoom === zoom) return
     this.shown.setState({ x, y, zoom })
   }
 
@@ -553,12 +566,6 @@ export class Workspace {
       this.flight = null
     }
     this.viewMoved()
-  }
-
-  cancelProposal(): void {
-    if (!this.ui.getState().proposal) return
-    this.ui.setState({ proposal: null })
-    this.store.cancel()
   }
 
   notify(text: string): void {

@@ -1,8 +1,9 @@
 import * as fc from 'fast-check'
 import { describe, expect, test, vi } from 'vitest'
+import { findProblems } from './check'
 import { addNode, connect, createDoc, createNode, moveNodes } from './ops'
 import { DocumentStore } from './store'
-import { danglingReferences, randomEdit } from './testing'
+import { randomEdit } from './testing'
 import type { NodeTemplate } from './types'
 
 const box: NodeTemplate = {
@@ -151,7 +152,7 @@ describe('DocumentStore', () => {
         const { store } = setup()
         for (const seed of seeds) {
           store.transact('Edit', (d) => randomEdit(d, seed, box))
-          expect(danglingReferences(store.doc)).toEqual([])
+          expect(findProblems(store.doc)).toEqual([])
         }
       }),
       { numRuns: 150 },

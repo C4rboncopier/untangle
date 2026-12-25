@@ -13,6 +13,7 @@ import { useDoc, useSettings, useUi, useWorkspace } from './context'
 import { Choice, Field, IconButton, Keys, Toggle } from './controls'
 import { SocketShape } from './Inspector'
 import { SearchList } from './SearchList'
+import { Versions, Workspaces } from './Workspaces'
 
 /** The one dialog that can be open at a time. */
 export function Dialogs() {
@@ -27,6 +28,7 @@ export function Dialogs() {
         <Dialog.Popup
           className="dialog"
           data-kind={dialog}
+          initialFocus={firstControl}
           finalFocus={() => (ws.ui.getState().renaming ? false : ws.scene.canvas)}
         >
           {body && (
@@ -41,6 +43,15 @@ export function Dialogs() {
         </Dialog.Popup>
       </Dialog.Portal>
     </Dialog.Root>
+  )
+}
+
+/** Starts in the content. On the close button, its tooltip would open and take the first Escape. */
+function firstControl(): HTMLElement | true {
+  return (
+    document.querySelector<HTMLElement>(
+      '.dialog .panel-body :is(button, input, select, [tabindex="0"])',
+    ) ?? true
   )
 }
 
@@ -346,4 +357,6 @@ const contents: Partial<
   connect: { title: 'Connect', bare: true, Content: Connect },
   shortcuts: { title: 'Keyboard shortcuts', Content: Shortcuts },
   settings: { title: 'Settings', Content: SettingsForm },
+  workspaces: { title: 'Workspaces', Content: Workspaces },
+  versions: { title: 'Earlier versions', Content: Versions },
 }

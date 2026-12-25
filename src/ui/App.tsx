@@ -1,5 +1,6 @@
 import { Tooltip } from '@base-ui/react/tooltip'
 import { useEffect, useRef, useState } from 'react'
+import { acceptDrops } from '../app/files'
 import type { Workspace } from '../app/workspace'
 import { listenForKeys } from '../interaction/keys'
 import { WorkspaceContext } from './context'
@@ -7,21 +8,43 @@ import { Dialogs } from './Dialogs'
 import { Inspector } from './Inspector'
 import { Library } from './Library'
 import { Menus } from './Menus'
-import { Empty, Hint, Notice, Rename } from './Overlays'
+import { Empty, Hint, LayoutBar, Notice, Rename } from './Overlays'
 import { TopBar } from './TopBar'
+
+/** Phones and closing tabs give no second chance, so save as soon as the page is hidden. */
+function saveOnLeave(ws: Workspace): () => void {
+  const save = () => {
+    if (document.visibilityState === 'hidden') ws.session.save()
+  }
+  const now = () => ws.session.save()
+  document.addEventListener('visibilitychange', save)
+  addEventListener('pagehide', now)
+  return () => {
+    document.removeEventListener('visibilitychange', save)
+    removeEventListener('pagehide', now)
+  }
+}
 
 export function App({ workspace }: { workspace: Workspace }) {
   const host = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<'starting' | 'ready' | 'failed'>('starting')
 
   useEffect(() => {
-    let stopKeys = () => {}
+    let stop = () => {}
     let gone = false
     workspace
       .attach(host.current!)
       .then(() => {
         if (gone) return
-        stopKeys = listenForKeys(workspace)
+        const stops = [
+          listenForKeys(workspace),
+          acceptDrops(workspace),
+          workspace.shown.subscribe(() => workspace.session.viewMoved()),
+          saveOnLeave(workspace),
+        ]
+        stop = () => {
+          for (const each of stops) each()
+        }
         setState('ready')
       })
       .catch((error) => {
@@ -30,7 +53,7 @@ export function App({ workspace }: { workspace: Workspace }) {
       })
     return () => {
       gone = true
-      stopKeys()
+      stop()
       workspace.destroy()
     }
   }, [workspace])
@@ -48,6 +71,7 @@ export function App({ workspace }: { workspace: Workspace }) {
               <Inspector />
               <Hint />
               <Notice />
+              <LayoutBar />
             </>
           )}
           {state === 'failed' && (

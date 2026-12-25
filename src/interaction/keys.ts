@@ -1,4 +1,5 @@
 import { canRun, commands } from '../app/commands'
+import { cancelProposal } from '../app/untangle'
 import type { Workspace } from '../app/workspace'
 import { isTyping } from './typing'
 
@@ -61,7 +62,7 @@ export function listenForKeys(ws: Workspace): () => void {
 function backOut(ws: Workspace): void {
   const ui = ws.ui.getState()
   if (ws.pointer.cancel()) return
-  if (ui.proposal) ws.cancelProposal()
+  if (ui.proposal) cancelProposal(ws)
   else if (ui.library) ws.ui.setState({ library: false })
   else if (ui.trace) ws.ui.setState({ trace: false })
   else ws.select([])

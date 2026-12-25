@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { arcLength, distanceToPolyline, layPath, type Vec } from './geometry'
 import { defaultTuning } from './tuning'
-import { CableWorld } from './world'
+import { CableWorld, PATH_POINTS } from './world'
 
 const right = { x: 1, y: 0 }
 const left = { x: -1, y: 0 }
@@ -89,7 +89,7 @@ describe('a cable at rest', () => {
     world.release()
     settle(world)
     const saved = world.path('c')
-    expect(saved.length).toBeLessThanOrEqual(16)
+    expect(saved.length).toBeLessThanOrEqual(PATH_POINTS)
 
     const again = new CableWorld({ ...defaultTuning })
     again.add({ id: 'c', start: { ...A, dir: right }, end: { ...B, dir: left }, path: saved })

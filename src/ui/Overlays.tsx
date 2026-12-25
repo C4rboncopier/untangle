@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { run } from '../app/commands'
+import { applyProposal, cancelProposal, describeProposal } from '../app/untangle'
+import type { Workspace } from '../app/workspace'
 import { renameGroup, updateNode } from '../document/ops'
 import { useDoc, useUi, useView, useWorkspace } from './context'
 
@@ -79,6 +81,52 @@ export function Notice() {
     <div role="status" className="notice-area">
       {notice && <div className="notice">{notice.text}</div>}
     </div>
+  )
+}
+
+/** Shown while a layout is being worked out, and then while it waits for a decision. */
+export function LayoutBar() {
+  const ws = useWorkspace()
+  const proposal = useUi((s) => s.proposal)
+  const keep = useRef<HTMLButtonElement>(null)
+  const ready = proposal?.state === 'ready'
+  useEffect(() => {
+    if (ready) keep.current?.focus({ preventScroll: true })
+  }, [ready])
+  if (!proposal) return null
+  const { text, better } = describeProposal(proposal)
+  const end = (act: (ws: Workspace) => void) => {
+    act(ws)
+    ws.scene.canvas.focus()
+  }
+  return (
+    <section className="layout-bar" aria-label="Proposed layout">
+      <p role="status">
+        {ready ? (
+          <>
+            <strong>
+              {better ? 'Here is a tidier layout.' : 'This is no better than before.'}
+            </strong>{' '}
+            {text}
+          </>
+        ) : (
+          `Working out a layout for ${proposal.scope} nodes`
+        )}
+      </p>
+      {ready && (
+        <button
+          type="button"
+          ref={keep}
+          className={better ? 'button primary' : 'button framed'}
+          onClick={() => end(applyProposal)}
+        >
+          Keep it
+        </button>
+      )}
+      <button type="button" className="button framed" onClick={() => end(cancelProposal)}>
+        {ready ? 'Put it back' : 'Cancel'}
+      </button>
+    </section>
   )
 }
 

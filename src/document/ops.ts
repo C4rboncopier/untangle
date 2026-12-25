@@ -3,7 +3,7 @@
  * nothing may point at a node, port, connection, group or bundle that no longer exists.
  */
 import { DEFAULT_WIDTH, sizeFor } from './layout'
-import { canConnect, orient } from './rules'
+import { canConnect, orient, roomFor } from './rules'
 import type {
   Bundle,
   Clip,
@@ -419,7 +419,7 @@ function dropEmptyGroups(doc: Doc): void {
 
 /**
  * Copies nodes and the connections between them, by default from the same document. Returns the
- * new node ids.
+ * new node ids, or none if there is no room for them.
  */
 export function duplicate(
   doc: Doc,
@@ -428,6 +428,12 @@ export function duplicate(
   dy: number,
   source: Doc = doc,
 ): Id[] {
+  const chosen = new Set(ids)
+  const inner = source.cableOrder.filter((id) => {
+    const c = source.connections[id]
+    return chosen.has(c.from.nodeId) && chosen.has(c.to.nodeId)
+  })
+  if (!roomFor(doc, chosen.size, inner.length).ok) return []
   const portIds = new Map<Id, Id>()
   const nodeIds = new Map<Id, Id>()
   for (const id of ids) {
@@ -451,7 +457,7 @@ export function duplicate(
     doc.nodes[copy.id] = copy
   }
   const shift = <T extends Point>(p: T): T => ({ ...p, x: p.x + dx, y: p.y + dy })
-  for (const id of [...source.cableOrder]) {
+  for (const id of inner) {
     const c = source.connections[id]
     const from = nodeIds.get(c.from.nodeId)
     const to = nodeIds.get(c.to.nodeId)

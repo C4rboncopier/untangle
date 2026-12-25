@@ -142,20 +142,33 @@ textarea {
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 0 8px 0 14px;
+  padding: 0 8px 0 6px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   user-select: none;
 }
 
-.workspace-name {
+.workspace-name h1 {
   max-width: 30ch;
-  margin-right: 6px;
   overflow: hidden;
   font-size: 1.08rem;
   font-weight: 620;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.workspace-name svg {
+  color: var(--muted);
+}
+
+input.workspace-rename {
+  width: 30ch;
+  font-size: 1.08rem;
+  font-weight: 620;
+}
+
+.status {
+  padding: 6px 8px 4px;
 }
 
 .cluster {
@@ -372,6 +385,33 @@ kbd {
     opacity: 0;
     translate: 0 8px;
   }
+}
+
+.layout-bar {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 32px);
+  padding: 8px 8px 8px 16px;
+  background: var(--popup);
+  border-radius: 6px;
+  box-shadow:
+    var(--shadow),
+    0 0 0 1px var(--line);
+  translate: -50% 0;
+  animation: rise 180ms var(--ease);
+}
+
+.layout-bar p {
+  margin-right: 8px;
+}
+
+.layout-bar strong {
+  font-weight: 620;
 }
 
 /* Panels */
@@ -891,6 +931,76 @@ button.menu-item:focus-visible {
 .keys dd {
   color: var(--muted);
   text-align: right;
+}
+
+.workspaces {
+  display: grid;
+  gap: 2px;
+  margin-inline: -8px;
+}
+
+.workspaces > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 8px;
+  border-radius: 4px;
+}
+
+.workspaces > li:hover,
+.workspaces > li[aria-current] {
+  background: var(--hover);
+}
+
+.workspace {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 8px;
+  background: none;
+  border: 0;
+  border-radius: 4px;
+  text-align: left;
+}
+
+.workspace-text {
+  display: grid;
+  min-width: 0;
+}
+
+.workspace-text > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.workspace-text > span:first-child {
+  font-weight: 580;
+}
+
+.thumbnail {
+  flex: none;
+  background: var(--canvas);
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.thumbnail polyline {
+  fill: none;
+  stroke: var(--swatch);
+  stroke-linejoin: round;
+}
+
+.thumbnail rect {
+  fill: var(--muted);
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .search {

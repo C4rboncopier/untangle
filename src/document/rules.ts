@@ -4,6 +4,19 @@ export type Verdict = { ok: true } | { ok: false; reason: string }
 
 const no = (reason: string): Verdict => ({ ok: false, reason })
 
+/** The most a workspace may hold, so that it always fits in a file that can be opened again. */
+export const MAX_NODES = 2000
+export const MAX_CONNECTIONS = 5000
+
+export function roomFor(doc: Doc, nodes: number, connections = 0): Verdict {
+  const fits =
+    Object.keys(doc.nodes).length + nodes <= MAX_NODES &&
+    Object.keys(doc.connections).length + connections <= MAX_CONNECTIONS
+  if (fits) return { ok: true }
+  const [n, c] = [MAX_NODES, MAX_CONNECTIONS].map((m) => m.toLocaleString('en'))
+  return no(`A workspace holds up to ${n} nodes and ${c} connections.`)
+}
+
 export function findPort(doc: Doc, end: End): Port | undefined {
   return doc.nodes[end.nodeId]?.ports.find((p) => p.id === end.portId)
 }
@@ -21,6 +34,7 @@ export function canConnect(doc: Doc, a: End, b: End, ignoring?: Id): Verdict {
   if (pa.type && pb.type && pa.type !== pb.type) return no(`${pa.type} does not fit ${pb.type}`)
 
   const others = Object.values(doc.connections).filter((c) => c.id !== ignoring)
+  if (others.length >= MAX_CONNECTIONS) return no('This workspace is full')
   const joined = others.some(
     (c) => (sameEnd(c.from, a) && sameEnd(c.to, b)) || (sameEnd(c.from, b) && sameEnd(c.to, a)),
   )

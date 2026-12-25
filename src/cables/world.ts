@@ -22,7 +22,7 @@ export interface Hit {
 }
 
 /** Most points kept when a cable's shape is saved. */
-export const PATH_POINTS = 16
+export const PATH_POINTS = 24
 const GRAB_REACH = 20
 
 /** Every cable on the table. Owns time stepping, sleeping, grabbing and hit testing. */

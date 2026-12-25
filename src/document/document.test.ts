@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest'
+import { findProblems } from './check'
 import { portPoint, sizeFor } from './layout'
 import {
   addClip,
@@ -24,7 +25,6 @@ import {
   ungroup,
 } from './ops'
 import { canConnect } from './rules'
-import { danglingReferences } from './testing'
 import type { Doc, NodeTemplate, Port } from './types'
 
 const port = (name: string, dir: Port['dir'], over: Partial<Port> = {}): Omit<Port, 'id'> => ({
@@ -215,7 +215,7 @@ describe('arranging', () => {
     duplicate(doc, ids, 0, 0, source)
     expect(Object.keys(doc.nodes)).toHaveLength(2)
     expect(Object.keys(doc.connections)).toHaveLength(1)
-    expect(danglingReferences(doc)).toEqual([])
+    expect(findProblems(doc)).toEqual([])
   })
 })
 

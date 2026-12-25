@@ -2,6 +2,8 @@ import { laneOrder, trunkTies } from '../document/holds'
 import * as ops from '../document/ops'
 import { bundleOf } from '../document/ops'
 import type { Doc, Id } from '../document/types'
+import { download, fileName, pickFile } from './files'
+import { applyProposal, proposeLayout } from './untangle'
 import type { Workspace } from './workspace'
 
 export interface Command {
@@ -22,6 +24,12 @@ const cablesPicked = (least: number) => (ws: Workspace) => ws.picked().connectio
 const anything = (ws: Workspace) => Object.keys(ws.doc.nodes).length > 0
 
 let clipboard: { doc: Doc; ids: Id[]; pasted: number } | null = null
+
+function placeCopies(ws: Workspace, label: string, copy: (d: Doc) => Id[]): void {
+  const made = ws.store.transact(label, copy)
+  if (made.length > 0) ws.select(made)
+  else ws.notify('There is no room for these copies. This workspace is nearly full.')
+}
 
 function deleteSelected(ws: Workspace): void {
   const { nodes, connections, clips, ties, groups } = ws.picked()
@@ -173,7 +181,7 @@ export const commands: Command[] = [
       if (!from) return
       from.pasted++
       const by = from.pasted * 32
-      ws.select(ws.store.transact('Paste', (d) => ops.duplicate(d, from.ids, by, by, from.doc)))
+      placeCopies(ws, 'Paste', (d) => ops.duplicate(d, from.ids, by, by, from.doc))
     },
   },
   {
@@ -184,7 +192,7 @@ export const commands: Command[] = [
     when: nodesPicked(1),
     run: (ws) => {
       const ids = ws.picked().nodes.map((n) => n.id)
-      ws.select(ws.store.transact('Duplicate', (d) => ops.duplicate(d, ids, 32, 32)))
+      placeCopies(ws, 'Duplicate', (d) => ops.duplicate(d, ids, 32, 32))
     },
   },
   {
@@ -341,6 +349,22 @@ export const commands: Command[] = [
     }),
   ),
   {
+    id: 'untangle',
+    label: 'Untangle',
+    group: 'Arrange',
+    keys: ['u'],
+    when: (ws) => Object.keys(ws.doc.nodes).length > 1,
+    run: proposeLayout,
+  },
+  {
+    id: 'apply-layout',
+    label: 'Keep this layout',
+    group: 'Arrange',
+    always: true,
+    when: (ws) => ws.ui.getState().proposal?.state === 'ready',
+    run: applyProposal,
+  },
+  {
     id: 'grid',
     label: 'Snap to grid',
     group: 'Arrange',
@@ -418,6 +442,71 @@ export const commands: Command[] = [
     group: 'View',
     keys: ['mod+,'],
     run: (ws) => ws.ui.setState({ dialog: 'settings' }),
+  },
+  {
+    id: 'new-workspace',
+    label: 'New workspace',
+    group: 'Workspace',
+    run: (ws) => ws.session.create(),
+  },
+  {
+    id: 'workspaces',
+    label: 'All workspaces',
+    group: 'Workspace',
+    keys: ['mod+o'],
+    run: (ws) => ws.ui.setState({ dialog: 'workspaces' }),
+  },
+  {
+    id: 'duplicate-workspace',
+    label: 'Duplicate workspace',
+    group: 'Workspace',
+    run: (ws) => ws.session.duplicate(ws.doc.id),
+  },
+  {
+    id: 'versions',
+    label: 'Earlier versions',
+    group: 'Workspace',
+    run: (ws) => ws.ui.setState({ dialog: 'versions' }),
+  },
+  {
+    id: 'save',
+    label: 'Save now',
+    group: 'Workspace',
+    keys: ['mod+s'],
+    run: async (ws) => {
+      await ws.session.save()
+      if (ws.session.state.getState().saving === 'saved' && ws.session.library.lasting) {
+        ws.notify('Saved in this browser. This also happens by itself as you work.')
+      }
+    },
+  },
+  {
+    id: 'export',
+    label: 'Export as a file',
+    group: 'Workspace',
+    keys: ['mod+shift+s'],
+    run: (ws) => {
+      const text = ws.session.exportText()
+      const file = new Blob([text], { type: 'application/json' })
+      download(fileName(ws.doc.name, 'untangle.json'), file)
+    },
+  },
+  {
+    id: 'export-image',
+    label: 'Export as an image',
+    group: 'Workspace',
+    when: anything,
+    run: async (ws) => {
+      const image = await ws.scene.picture()
+      if (image) download(fileName(ws.doc.name, 'png'), image)
+      else ws.notify('The image could not be made. The workspace may be too large.')
+    },
+  },
+  {
+    id: 'import',
+    label: 'Open a file',
+    group: 'Workspace',
+    run: pickFile,
   },
   ...(
     [

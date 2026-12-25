@@ -37,6 +37,10 @@ export class DocumentStore {
   get doc(): Doc {
     return this.current
   }
+  /** Whether a drag or other gesture is open. Its changes may still be cancelled. */
+  get busy(): boolean {
+    return this.gesture !== null
+  }
   get canUndo(): boolean {
     return this.past.length > 0
   }
@@ -134,6 +138,16 @@ export class DocumentStore {
     this.past = []
     this.future = []
     this.set(freeze(doc, true), 'load')
+  }
+
+  /** Goes on under another id and name, through history too, without counting as an edit. */
+  become(id: Id, name: string): void {
+    const renamed = (doc: Doc): Doc => freeze({ ...doc, id, name })
+    for (const entry of [...this.past, ...this.future]) {
+      entry.before = renamed(entry.before)
+      entry.after = renamed(entry.after)
+    }
+    this.set(renamed(this.current), 'settle')
   }
 
   private step(from: Entry[], to: Entry[], kind: 'undo' | 'redo'): void {

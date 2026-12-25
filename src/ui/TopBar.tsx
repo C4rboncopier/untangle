@@ -1,5 +1,6 @@
 import { Menu } from '@base-ui/react/menu'
 import {
+  Cable,
   ChevronDown,
   Moon,
   Plus,
@@ -7,13 +8,17 @@ import {
   Search,
   Settings2,
   Sun,
+  TriangleAlert,
   Undo2,
   Volume2,
   VolumeX,
 } from 'lucide-react'
+import { useState } from 'react'
+import { useStore } from 'zustand'
 import { command, run } from '../app/commands'
-import { useDoc, useSettings, useView, useWorkspace } from './context'
+import { useDoc, useSettings, useUi, useView, useWorkspace } from './context'
 import { IconButton, Keys } from './controls'
+import { Status } from './Workspaces'
 
 export function TopBar() {
   const ws = useWorkspace()
@@ -23,9 +28,12 @@ export function TopBar() {
   const sound = useSettings((s) => s.sound)
   useSettings((s) => s.theme)
   const dark = ws.theme === 'dark'
+  const failed = useStore(ws.session.state, (s) => s.saving === 'failed')
+  const proposing = useUi((s) => s.proposal !== null)
+  const canUntangle = useDoc((d) => Object.keys(d.nodes).length > 1) && !proposing
   return (
     <header className="topbar">
-      <h1 className="workspace-name">{name}</h1>
+      <WorkspaceMenu name={name} />
       <div className="cluster">
         <IconButton
           icon={Undo2}
@@ -46,7 +54,22 @@ export function TopBar() {
         <Plus size={16} strokeWidth={1.75} aria-hidden />
         Add node
       </button>
+      <button
+        type="button"
+        className="button"
+        disabled={!canUntangle}
+        onClick={() => run(ws, 'untangle')}
+      >
+        <Cable size={16} strokeWidth={1.75} aria-hidden />
+        Untangle
+      </button>
       <div className="spacer" />
+      {failed && (
+        <button type="button" className="button framed" onClick={() => run(ws, 'export')}>
+          <TriangleAlert size={16} strokeWidth={1.75} aria-hidden />
+          Not saved. Export a file
+        </button>
+      )}
       <button type="button" className="find" onClick={() => run(ws, 'commands')}>
         <Search size={14} strokeWidth={1.75} aria-hidden />
         Find or run
@@ -72,6 +95,70 @@ export function TopBar() {
         />
       </div>
     </header>
+  )
+}
+
+function WorkspaceMenu({ name }: { name: string }) {
+  const ws = useWorkspace()
+  const [renaming, setRenaming] = useState(false)
+  if (renaming) {
+    const finish = (next: string | null) => {
+      setRenaming(false)
+      const text = next?.trim()
+      if (text && text !== name) {
+        ws.store.transact('Rename workspace', (d) => {
+          d.name = text
+        })
+      }
+    }
+    return (
+      <input
+        type="text"
+        className="workspace-rename"
+        aria-label="Workspace name"
+        defaultValue={name}
+        maxLength={120}
+        // biome-ignore lint/a11y/noAutofocus: it appears because the user asked to rename
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        onBlur={(e) => finish(e.currentTarget.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') finish(e.currentTarget.value)
+          if (e.key === 'Escape') finish(null)
+        }}
+      />
+    )
+  }
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="button workspace-name">
+        <h1>{name}</h1>
+        <ChevronDown size={14} aria-hidden />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner sideOffset={6} align="start" className="layer">
+          <Menu.Popup className="popup">
+            <Status />
+            <Menu.Separator className="separator" />
+            <Menu.Item
+              className="menu-item"
+              // Once the menu has closed and given focus back, or the field would lose it.
+              onClick={() => setTimeout(() => setRenaming(true), 0)}
+            >
+              <span>Rename</span>
+            </Menu.Item>
+            <CommandItem id="new-workspace" />
+            <CommandItem id="duplicate-workspace" />
+            <CommandItem id="workspaces" />
+            <CommandItem id="versions" />
+            <Menu.Separator className="separator" />
+            <CommandItem id="import" />
+            <CommandItem id="export" />
+            <CommandItem id="export-image" />
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }
 

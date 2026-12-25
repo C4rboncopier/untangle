@@ -1,4 +1,4 @@
-/** Helpers for tests only: random edits, and a check that a document is self-consistent. */
+/** Helpers for tests only: random edits. */
 import {
   addClip,
   addNode,
@@ -60,31 +60,4 @@ export function randomEdit(doc: Doc, seed: number, template: NodeTemplate): void
     () => nodes.length < 40 && duplicate(doc, some(nodes), 20, 20),
   ]
   actions[next(actions.length)]()
-}
-
-/** Everything in a document that points at something missing. Empty for a valid document. */
-export function danglingReferences(doc: Doc): string[] {
-  const problems: string[] = []
-  const hasPort = (nodeId: string, portId: string) =>
-    doc.nodes[nodeId]?.ports.some((p) => p.id === portId)
-  for (const c of Object.values(doc.connections)) {
-    for (const end of [c.from, c.to]) {
-      if (!hasPort(end.nodeId, end.portId)) problems.push(`connection ${c.id} has a missing port`)
-    }
-  }
-  for (const b of Object.values(doc.bundles)) {
-    if (b.members.length < 2) problems.push(`bundle ${b.id} is too small`)
-    for (const m of b.members) if (!doc.connections[m]) problems.push(`bundle ${b.id} lost ${m}`)
-  }
-  for (const n of Object.values(doc.nodes)) {
-    if (n.groupId && !doc.groups[n.groupId]) problems.push(`node ${n.id} has a missing group`)
-  }
-  for (const g of Object.keys(doc.groups)) {
-    if (!Object.values(doc.nodes).some((n) => n.groupId === g)) problems.push(`group ${g} is empty`)
-  }
-  const order = [...doc.cableOrder].sort()
-  if (order.join() !== Object.keys(doc.connections).sort().join()) {
-    problems.push('cable order does not match the connections')
-  }
-  return problems
 }

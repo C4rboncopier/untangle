@@ -1,5 +1,6 @@
 import { createStore } from 'zustand/vanilla'
 import type { End, Id, Point } from '../document/types'
+import type { Proposal } from './untangle'
 
 export type Menu =
   /** Right click. `at` is the world position, `target` what was under the pointer. */
@@ -7,7 +8,8 @@ export type Menu =
   /** A cable was dropped on the empty table. Choosing a node connects it. */
   | { kind: 'create'; x: number; y: number; at: Point; from: End }
 
-export type Dialog = 'connect' | 'settings' | 'workspaces' | 'commands' | 'shortcuts' | 'analysis'
+export type Dialog =
+  'connect' | 'settings' | 'workspaces' | 'versions' | 'commands' | 'shortcuts' | 'analysis'
 
 export interface UiState {
   selected: ReadonlySet<Id>
@@ -23,16 +25,6 @@ export interface UiState {
   /** An automatic layout waiting to be applied or cancelled. */
   proposal: Proposal | null
   notice: { text: string; key: number } | null
-}
-
-export interface Measures {
-  crossings: number
-  length: number
-}
-export interface Proposal {
-  state: 'working' | 'ready'
-  before: Measures
-  after: Measures | null
 }
 
 export function createUi() {
