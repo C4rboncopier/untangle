@@ -52,7 +52,7 @@ const palettes: Record<ThemeName, Palette> = {
     select: '#f3f5f6',
     guide: '#8f969c',
     good: '#f3f5f6',
-    tie: '#0f1011',
+    tie: '#f1f3f4',
     cableDepth: 0.55,
     cables: {
       orange: '#e36e16',

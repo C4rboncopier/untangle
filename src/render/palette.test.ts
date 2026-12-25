@@ -78,6 +78,11 @@ describe.each(['dark', 'light'] as const)('%s', (theme) => {
     expect(contrast(p.cables[color], p.group)).toBeGreaterThan(theme === 'dark' ? 3 : 2.7)
   })
 
+  test('a tie does not look like a gap in the cables', () => {
+    expect(contrast(p.tie, p.canvas)).toBeGreaterThan(7)
+    expect(contrast(p.tie, p.group)).toBeGreaterThan(7)
+  })
+
   test.each(Object.keys(eyes))('no two cables look the same with %s', (eye) => {
     const [distance, pair] = closest(p.cables, eyes[eye])
     const least = eye === 'full color vision' ? 0.089 : theme === 'dark' ? 0.085 : 0.049

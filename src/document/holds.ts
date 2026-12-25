@@ -3,7 +3,7 @@ import { bundleOf } from './ops'
 import { findPort } from './rules'
 import type { Bundle, Doc, End, Id, Point } from './types'
 
-/** Distance between neighbouring cables in a bundle, px. */
+/** Distance between neighboring cables in a bundle, px. */
 export const LANE = 9
 /** How far a cable runs straight on either side of the outer ties, px. */
 const LEAD = 22

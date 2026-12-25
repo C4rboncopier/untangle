@@ -298,12 +298,16 @@ export function bundle(
   return id
 }
 
-export function addToBundle(doc: Doc, bundleId: Id, connectionId: Id): void {
+/** Adds cables to a bundle, taking them out of any other. Only the new ones are laid afresh. */
+export function addToBundle(doc: Doc, bundleId: Id, connectionIds: Iterable<Id>): void {
   const b = doc.bundles[bundleId]
-  if (!b || !doc.connections[connectionId] || b.members.includes(connectionId)) return
-  unbundle(doc, [connectionId])
-  // Taking it out of its old bundle never touches this one, since it was not a member.
-  b.members.push(connectionId)
+  if (!b) return
+  const joining = [...new Set(connectionIds)].filter(
+    (id) => doc.connections[id] && !b.members.includes(id),
+  )
+  unbundle(doc, joining)
+  for (const id of joining) doc.connections[id].cable.path = []
+  b.members.push(...joining)
 }
 
 /** Takes cables out of their bundles. A bundle left with fewer than two is dissolved. */

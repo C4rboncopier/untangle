@@ -535,7 +535,7 @@ export class Cable {
     const compliance = 1 / (stiffness * h * h + 1e-12)
     for (let k = 0; k < tuning.iterations; k++) {
       this.limitReach(anchors)
-      // Bends before lengths: the middle particle moves toward the line between its neighbours and they
+      // Bends before lengths: the middle particle moves toward the line between its neighbors and they
       // move the other way. That straightens a bend while hardly changing the cable's length.
       for (let i = 1; i < n - 1; i++) {
         const a = rest[i - 1]

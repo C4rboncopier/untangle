@@ -742,7 +742,7 @@ function Several({ found }: { found: Picked }) {
           />
         )}
         <section className="actions">
-          {connections.length > 1 && <Action id="bundle" />}
+          {canRun(ws, command('bundle')) && <Action id="bundle" />}
           {connections.length > 0 && <Action id="reset-cable" label="Straighten cables" />}
           {nodes.length > 0 && <Action id="group" />}
           {nodes.length > 0 && <Action id="duplicate" label="Duplicate" />}

@@ -26,9 +26,9 @@ Each substep, in this order:
 The order matters. Running the reach limit last concentrated its correction in one segment, and
 pushing only the outer two particles of a bend stretched the cable. Both were measured (below).
 
-## Behaviour on top of the solver
+## Behavior on top of the solver
 
-| Behaviour                               | How                                                                                |
+| Behavior                                | How                                                                                |
 | --------------------------------------- | ---------------------------------------------------------------------------------- |
 | Never tethers a node                    | Rest lengths grow with the distance to cover (`fitLength`)                         |
 | Takes slack back                        | Surplus is removed at up to `TAKE_IN_RATE` of the length per second                |
@@ -42,7 +42,7 @@ pushing only the outer two particles of a bend stretched the cable. Both were me
 | Sleeps                                  | After 0.05 s with no movement. Particles are respaced evenly, then nothing runs.   |
 | Recovers from bad numbers               | Rebuilt from the last resting shape, with one console warning                      |
 
-Everything about feel is in `tuning.ts`. Constants at the top of `cable.ts` control the behaviours
+Everything about feel is in `tuning.ts`. Constants at the top of `cable.ts` control the behaviors
 in this table.
 
 ## Measurements (2026-12-25, i7-14700)

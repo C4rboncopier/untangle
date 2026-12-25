@@ -422,7 +422,7 @@ export class Workspace {
     return made !== null
   }
 
-  /** The color used least so far, so neighbouring cables are easy to tell apart. */
+  /** The color used least so far, so neighboring cables are easy to tell apart. */
   nextColor(): string {
     const used = new Map<string, number>()
     for (const c of Object.values(this.doc.connections)) {

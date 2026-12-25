@@ -40,5 +40,3 @@ export function createUi() {
     notice: null,
   }))
 }
-
-export type UiStore = ReturnType<typeof createUi>

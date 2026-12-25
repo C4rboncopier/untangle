@@ -63,6 +63,10 @@ export function createHardware(): Hardware {
       ctx.beginPath()
       ctx.roundRect(-3.5, -8, 7, 16, 1.5)
       ctx.fill()
+      // A darker edge, or it would blend into light cables.
+      ctx.fillStyle = '#5a5a5a'
+      ctx.fillRect(-3.5, -6.5, 1, 13)
+      ctx.fillRect(2.5, -6.5, 1, 13)
     }),
   }
 }

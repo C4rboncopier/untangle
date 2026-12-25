@@ -62,7 +62,7 @@ export function curveAt(
     out.y = y1
     return out
   }
-  // Tangents of the equivalent Hermite segment. A repeated neighbour contributes nothing.
+  // Tangents of the equivalent Hermite segment. A repeated neighbor contributes nothing.
   let m1x = x2 - x1
   let m1y = y2 - y1
   let m2x = m1x
@@ -86,7 +86,7 @@ export function curveAt(
   return out
 }
 
-/** Smooth curve through every point, with `samples` steps between neighbours. */
+/** Smooth curve through every point, with `samples` steps between neighbors. */
 export function curveThrough(points: readonly Vec[], samples: number): Vec[] {
   if (points.length < 2) return points.map((p) => ({ ...p }))
   const x = points.map((p) => p.x)
@@ -156,7 +156,7 @@ export function simplify(points: readonly Vec[], max: number, tolerance = 0.4): 
 
 /**
  * The shape of a freshly laid cable: straight out of each port, then a relaxed curve with
- * `slack` spare length. The spare always bows the same way so neighbouring cables nest.
+ * `slack` spare length. The spare always bows the same way so neighboring cables nest.
  */
 export function layPath(
   start: Vec,

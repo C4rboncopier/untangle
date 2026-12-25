@@ -6,6 +6,7 @@ import {
   addNode,
   addPort,
   addTie,
+  addToBundle,
   alignNodes,
   bundle,
   connect,
@@ -302,6 +303,21 @@ describe('bundles, clips and groups', () => {
     const second = bundle(doc, [a, b], [tie])!
     expect(doc.bundles[first]).toBeUndefined()
     expect(doc.bundles[second].members).toEqual([a, b])
+  })
+
+  test('cables can join a bundle, and leave the one they were in', () => {
+    const { doc, ids } = docWith(10)
+    const [a, b, c, d, e] = [0, 2, 4, 6, 8].map((i) => wire(doc, ids[i], ids[i + 1]))
+    const first = bundle(doc, [a, b], [tie])!
+    const second = bundle(doc, [c, d], [tie])!
+    for (const id of [a, d, e]) doc.connections[id].cable.path = [{ x: 0, y: 0 }]
+    addToBundle(doc, first, [a, d, e])
+    expect(doc.bundles[first].members).toEqual([a, b, d, e])
+    expect(doc.bundles[second]).toBeUndefined()
+    // Only the newcomers are laid afresh.
+    expect(doc.connections[a].cable.path).toHaveLength(1)
+    expect(doc.connections[d].cable.path).toEqual([])
+    expect(doc.connections[e].cable.path).toEqual([])
   })
 
   test('a bundle disappears when fewer than two cables are left', () => {

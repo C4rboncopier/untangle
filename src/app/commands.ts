@@ -1,7 +1,7 @@
 import { laneOrder, trunkTies } from '../document/holds'
 import * as ops from '../document/ops'
 import { bundleOf } from '../document/ops'
-import type { Doc, Id } from '../document/types'
+import type { Bundle, Doc, Id } from '../document/types'
 import { download, fileName, pickFile } from './files'
 import { applyProposal, proposeLayout } from './untangle'
 import type { Workspace } from './workspace'
@@ -66,8 +66,29 @@ function deleteSelected(ws: Workspace): void {
   ws.sound('unplug')
 }
 
+/** The bundle the picked cables would join: that of a picked tie, or the only one they touch. */
+function bundleToJoin(ws: Workspace): Bundle | null {
+  const { connections, ties } = ws.picked()
+  const touched = ties.length
+    ? ties.map((t) => t.bundle)
+    : connections.map((c) => bundleOf(ws.doc, c.id)).filter((b) => b !== undefined)
+  const [bundle] = touched
+  if (!bundle || touched.some((b) => b.id !== bundle.id)) return null
+  return connections.some((c) => !bundle.members.includes(c.id)) ? bundle : null
+}
+
 function bundleSelected(ws: Workspace): void {
   const ids = ws.picked().connections.map((c) => c.id)
+  const joined = bundleToJoin(ws)
+  if (joined) {
+    ws.store.transact('Add to bundle', (d) => {
+      ops.addToBundle(d, joined.id, ids)
+      const b = d.bundles[joined.id]
+      b.members = laneOrder(d, b.members, b.ties[0].angle)
+    })
+    ws.sound('fasten')
+    return
+  }
   const shapes = ids.map((id) => ws.world.curve(id, 2))
   const ties = trunkTies(shapes)
   const made = ws.store.transact('Bundle cables', (d) =>
@@ -235,7 +256,7 @@ export const commands: Command[] = [
     label: 'Bundle cables',
     group: 'Cables',
     keys: ['b'],
-    when: cablesPicked(2),
+    when: (ws) => cablesPicked(2)(ws) || bundleToJoin(ws) !== null,
     run: bundleSelected,
   },
   {

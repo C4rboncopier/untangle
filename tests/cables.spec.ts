@@ -140,6 +140,46 @@ test('a clip holds a cable, can be moved, and survives undo', async ({ table, pa
   expect(await clips()).toEqual([clip])
 })
 
+test('a cable joins a bundle through one of its cables or its tie', async ({ table, page }) => {
+  await table.load(
+    { A: [100, 150], B: [100, 300], C: [100, 450], X: [900, 150], Y: [900, 300], Z: [900, 450] },
+    [
+      ['A', 'X'],
+      ['B', 'Y'],
+      ['C', 'Z'],
+    ],
+  )
+  await table.click(await table.cable(0))
+  await table.click(await table.cable(2), true)
+  await page.keyboard.press('b')
+  await table.rest()
+  const only = async () => {
+    const all = Object.values((await table.doc()).bundles)
+    expect(all).toHaveLength(1)
+    return all[0]
+  }
+  const pair = await only()
+  expect(pair.members).toHaveLength(2)
+  const loose = Object.keys((await table.doc()).connections).find(
+    (id) => !pair.members.includes(id),
+  )
+  const select = (ids: (string | undefined)[]) =>
+    page.evaluate((ids) => window.untangle.select(ids as string[]), ids)
+
+  for (const partner of [pair.members[0], pair.ties[0].id]) {
+    await select([loose, partner])
+    await page.keyboard.press('b')
+    await table.rest()
+    const now = await only()
+    expect(now.id).toBe(pair.id)
+    expect(now.ties).toEqual(pair.ties)
+    // The middle cable takes the middle lane.
+    expect(now.members).toEqual([pair.members[0], loose, pair.members[1]])
+    await page.keyboard.press('Control+z')
+    expect((await only()).members).toEqual(pair.members)
+  }
+})
+
 test('bundled cables run side by side and stay separate connections', async ({ table, page }) => {
   await table.load(
     { A: [100, 150], B: [100, 300], C: [100, 450], X: [900, 150], Y: [900, 300], Z: [900, 450] },

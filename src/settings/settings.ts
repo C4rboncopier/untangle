@@ -10,7 +10,7 @@ export interface Settings {
   highContrast: boolean
   textScale: number
   motion: 'system' | 'full' | 'reduced'
-  /** Lines nodes up with their neighbours while dragging. */
+  /** Lines nodes up with their neighbors while dragging. */
   alignNodes: boolean
   /** Whether ports draw in a plug that comes near. */
   magneticPorts: boolean
