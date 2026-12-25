@@ -9,6 +9,8 @@ export interface CableSpec {
   /** Saved shape. Empty means lay it fresh. */
   path: readonly Vec[]
   holds?: readonly Hold[]
+  /** Spare length for this cable alone. */
+  slack?: number | null
 }
 
 export interface Hit {
@@ -36,10 +38,10 @@ export class CableWorld {
 
   add(spec: CableSpec): void {
     this.remove(spec.id)
-    this.cables.set(
-      spec.id,
-      new Cable(spec.id, spec.start, spec.end, spec.path, spec.holds ?? [], this.tuning.slack),
-    )
+    const { id, start, end, path, holds = [], slack = null } = spec
+    const cable = new Cable(id, start, end, path, holds, slack ?? this.tuning.slack)
+    cable.slack = slack
+    this.cables.set(id, cable)
   }
 
   remove(id: string): void {
@@ -78,6 +80,12 @@ export class CableWorld {
     this.cables.get(id)?.setHolds(holds)
   }
 
+  /** Gives one cable its own slack. Null goes back to the table's. */
+  setSlack(id: string, slack: number | null): void {
+    const cable = this.cables.get(id)
+    if (cable) cable.slack = slack
+  }
+
   moveHold(id: string, holdId: string, to: Vec): void {
     this.cables.get(id)?.moveHold(holdId, to)
   }
@@ -90,7 +98,8 @@ export class CableWorld {
   /** Puts a cable straight onto a saved shape, at rest. */
   place(id: string, path: readonly Vec[], holds: readonly Hold[] = []): void {
     if (this.held?.id === id) this.held = null
-    this.cables.get(id)?.place(path, holds, this.tuning.slack)
+    const cable = this.cables.get(id)
+    cable?.place(path, holds, cable.slack ?? this.tuning.slack)
   }
 
   /** Takes hold of a cable near `point`. Returns false when the cable is out of reach. */
@@ -155,7 +164,7 @@ export class CableWorld {
       console.warn(`Cable ${cable.id} had invalid positions and was reset to its last shape.`)
     }
     if (this.held?.id === cable.id) this.held = null
-    cable.recover(this.tuning.slack)
+    cable.recover(cable.slack ?? this.tuning.slack)
   }
 
   /** The drawn curve as points. */
@@ -189,6 +198,12 @@ export class CableWorld {
       if (hit.distance <= reach && (!best || hit.distance < best.distance)) best = hit
     }
     return best
+  }
+
+  /** Closest point on one cable. */
+  nearestOn(id: string, point: Vec): Hit | null {
+    const cable = this.cables.get(id)
+    return cable ? this.hit(cable, point) : null
   }
 
   private hit(cable: Cable, point: Vec): Hit {

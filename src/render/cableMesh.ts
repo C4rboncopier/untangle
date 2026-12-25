@@ -15,7 +15,7 @@ void main() {
   vCable = aUV;
 }`
 
-// vCable.y is the distance from the cable's centre in world px. Its screen-space gradient gives
+// vCable.y is the distance from the cable's center in world px. Its screen-space gradient gives
 // both the pixel size, for smooth edges at any zoom, and the direction across the cable, so the
 // light always comes from the top of the screen.
 const body = `#version 300 es
@@ -118,8 +118,13 @@ export class CableMesh extends Mesh<MeshGeometry, Shader> {
   }
 
   update(cable: Cable): void {
+    this.shape(cable.x, cable.y, cable.n)
+  }
+
+  /** Bends the ribbon through the first `n` points. */
+  shape(x: Float64Array, y: Float64Array, n: number): void {
     const { ribbon, geometry } = this
-    if (ribbon.build(cable.x, cable.y, cable.n, EXTENT)) {
+    if (ribbon.build(x, y, n, EXTENT)) {
       geometry.positions = ribbon.positions
       geometry.uvs = ribbon.uvs
       geometry.indices = ribbon.indices

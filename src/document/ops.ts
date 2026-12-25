@@ -4,7 +4,18 @@
  */
 import { DEFAULT_WIDTH, sizeFor } from './layout'
 import { canConnect, orient } from './rules'
-import type { Clip, Connection, Doc, End, Id, Node, NodeTemplate, Point, Port } from './types'
+import type {
+  Bundle,
+  Clip,
+  Connection,
+  Doc,
+  End,
+  Id,
+  Node,
+  NodeTemplate,
+  Point,
+  Port,
+} from './types'
 
 const ALPHABET = 'abcdefghijklmnopqrstuvwxyz0123456789'
 
@@ -213,10 +224,15 @@ export function raiseCable(doc: Doc, id: Id): void {
   doc.cableOrder = [...doc.cableOrder.filter((other) => other !== id), id]
 }
 
-export function addClip(doc: Doc, connectionId: Id, at: Point, index: number): Id | null {
+export function addClip(
+  doc: Doc,
+  connectionId: Id,
+  at: Point,
+  index: number,
+  id: Id = newId(),
+): Id | null {
   const c = doc.connections[connectionId]
   if (!c) return null
-  const id = newId()
   c.cable.clips.splice(index, 0, { id, x: at.x, y: at.y, locked: false })
   return id
 }
@@ -244,7 +260,10 @@ export function resetCable(doc: Doc, connectionId: Id): void {
   cable.path = []
 }
 
-/** Runs cables side by side through shared ties. Leaves any bundle they were in before. */
+/**
+ * Runs cables side by side through shared ties. Leaves any bundle they were in before.
+ * Saved shapes are dropped, so each cable is laid afresh through the ties.
+ */
 export function bundle(
   doc: Doc,
   connectionIds: readonly Id[],
@@ -253,6 +272,7 @@ export function bundle(
   const members = [...new Set(connectionIds)].filter((id) => doc.connections[id])
   if (members.length < 2 || ties.length === 0) return null
   unbundle(doc, members)
+  for (const c of members) doc.connections[c].cable.path = []
   const id = newId()
   doc.bundles[id] = {
     id,
@@ -286,14 +306,62 @@ export function removeBundle(doc: Doc, id: Id): void {
   delete doc.bundles[id]
 }
 
-export function moveTie(
-  doc: Doc,
-  bundleId: Id,
-  tieId: Id,
-  to: Partial<Point & { angle: number }>,
-): void {
+export function moveTie(doc: Doc, bundleId: Id, tieId: Id, to: Point): void {
+  const b = doc.bundles[bundleId]
+  const tie = b?.ties.find((t) => t.id === tieId)
+  if (!tie || tie.locked) return
+  tie.x = to.x
+  tie.y = to.y
+  turnTies(b)
+}
+
+/** Adds a tie to a bundle at the place along it that keeps the trunk shortest. */
+export function addTie(doc: Doc, bundleId: Id, at: Point, id: Id = newId()): Id | null {
+  const b = doc.bundles[bundleId]
+  if (!b) return null
+  const gap = (p: Point, q: Point) => Math.hypot(p.x - q.x, p.y - q.y)
+  let best = 0
+  let least = Number.POSITIVE_INFINITY
+  for (let i = 0; i <= b.ties.length; i++) {
+    const before = b.ties[i - 1]
+    const after = b.ties[i]
+    const added =
+      (before ? gap(before, at) : 0) +
+      (after ? gap(at, after) : 0) -
+      (before && after ? gap(before, after) : 0)
+    if (added < least) {
+      least = added
+      best = i
+    }
+  }
+  b.ties.splice(best, 0, { id, x: at.x, y: at.y, angle: b.ties[0].angle, locked: false })
+  turnTies(b)
+  return id
+}
+
+/** Removes a tie. A bundle needs at least one, so removing the last dissolves it. */
+export function removeTie(doc: Doc, bundleId: Id, tieId: Id): void {
+  const b = doc.bundles[bundleId]
+  if (!b) return
+  b.ties = b.ties.filter((t) => t.id !== tieId)
+  if (b.ties.length === 0) delete doc.bundles[bundleId]
+  else turnTies(b)
+}
+
+export function setTieLocked(doc: Doc, bundleId: Id, tieId: Id, locked: boolean): void {
   const tie = doc.bundles[bundleId]?.ties.find((t) => t.id === tieId)
-  if (tie && !tie.locked) Object.assign(tie, to)
+  if (tie) tie.locked = locked
+}
+
+/** Turns each tie across the run of the bundle. A lone tie keeps its angle. */
+function turnTies(b: Bundle): void {
+  const { ties } = b
+  if (ties.length < 2) return
+  ties.forEach((t, i) => {
+    const before = ties[Math.max(0, i - 1)]
+    const after = ties[Math.min(ties.length - 1, i + 1)]
+    t.angle = Math.atan2(after.y - before.y, after.x - before.x)
+  })
 }
 
 export function bundleOf(doc: Doc, connectionId: Id) {
@@ -315,6 +383,12 @@ export function ungroup(doc: Doc, groupId: Id): void {
   delete doc.groups[groupId]
 }
 
+/** Takes nodes out of their groups. A group left empty goes too. */
+export function leaveGroup(doc: Doc, ids: Iterable<Id>): void {
+  for (const id of ids) if (doc.nodes[id]) doc.nodes[id].groupId = null
+  dropEmptyGroups(doc)
+}
+
 export function renameGroup(doc: Doc, groupId: Id, name: string): void {
   if (doc.groups[groupId]) doc.groups[groupId].name = name
 }
@@ -328,21 +402,31 @@ function dropEmptyGroups(doc: Doc): void {
   for (const id of Object.keys(doc.groups)) if (!used.has(id)) delete doc.groups[id]
 }
 
-/** Copies nodes and the connections between them. Returns the new node ids. */
-export function duplicate(doc: Doc, ids: readonly Id[], dx: number, dy: number): Id[] {
+/**
+ * Copies nodes and the connections between them, by default from the same document. Returns the
+ * new node ids.
+ */
+export function duplicate(
+  doc: Doc,
+  ids: readonly Id[],
+  dx: number,
+  dy: number,
+  source: Doc = doc,
+): Id[] {
   const portIds = new Map<Id, Id>()
   const nodeIds = new Map<Id, Id>()
   for (const id of ids) {
-    const source = doc.nodes[id]
-    if (!source) continue
+    const node = source.nodes[id]
+    if (!node) continue
     const copy: Node = {
-      ...source,
+      ...node,
       id: newId(),
-      x: source.x + dx,
-      y: source.y + dy,
+      x: node.x + dx,
+      y: node.y + dy,
       locked: false,
-      meta: { ...source.meta },
-      ports: source.ports.map((p) => {
+      groupId: node.groupId && doc.groups[node.groupId] ? node.groupId : null,
+      meta: { ...node.meta },
+      ports: node.ports.map((p) => {
         const next = { ...p, id: newId() }
         portIds.set(p.id, next.id)
         return next
@@ -352,8 +436,8 @@ export function duplicate(doc: Doc, ids: readonly Id[], dx: number, dy: number):
     doc.nodes[copy.id] = copy
   }
   const shift = <T extends Point>(p: T): T => ({ ...p, x: p.x + dx, y: p.y + dy })
-  for (const id of [...doc.cableOrder]) {
-    const c = doc.connections[id]
+  for (const id of [...source.cableOrder]) {
+    const c = source.connections[id]
     const from = nodeIds.get(c.from.nodeId)
     const to = nodeIds.get(c.to.nodeId)
     if (!from || !to) continue
@@ -373,4 +457,58 @@ export function duplicate(doc: Doc, ids: readonly Id[], dx: number, dy: number):
     doc.cableOrder.push(copy.id)
   }
   return [...nodeIds.values()]
+}
+
+export type Edge = 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom'
+
+/** Lines nodes up on a shared edge or center. Locked nodes stay and are lined up to. */
+export function alignNodes(doc: Doc, ids: readonly Id[], edge: Edge): void {
+  const nodes = ids.map((id) => doc.nodes[id]).filter((n) => n !== undefined)
+  if (nodes.length < 2) return
+  const across = edge === 'left' || edge === 'center' || edge === 'right'
+  const share =
+    edge === 'left' || edge === 'top' ? 0 : edge === 'right' || edge === 'bottom' ? 1 : 0.5
+  const start = (n: Node) => (across ? n.x : n.y)
+  const size = (n: Node) => (across ? n.w : n.h)
+  const fixed = nodes.filter((n) => n.locked)
+  const guide = fixed.length > 0 ? fixed : nodes
+  const low = Math.min(...guide.map(start))
+  const high = Math.max(...guide.map((n) => start(n) + size(n)))
+  const line = low + (high - low) * share
+  for (const n of nodes) {
+    if (n.locked) continue
+    const to = Math.round(line - size(n) * share)
+    if (across) n.x = to
+    else n.y = to
+  }
+}
+
+/** Spaces nodes evenly between the outermost two. */
+export function distributeNodes(doc: Doc, ids: readonly Id[], axis: 'x' | 'y'): void {
+  const size = axis === 'x' ? 'w' : 'h'
+  const nodes = ids
+    .map((id) => doc.nodes[id])
+    .filter((n) => n !== undefined)
+    .sort((a, b) => a[axis] - b[axis])
+  if (nodes.length < 3) return
+  const last = nodes[nodes.length - 1]
+  const room = last[axis] + last[size] - nodes[0][axis]
+  const gap = (room - nodes.reduce((s, n) => s + n[size], 0)) / (nodes.length - 1)
+  let at = nodes[0][axis]
+  for (const n of nodes) {
+    if (!n.locked) n[axis] = Math.round(at)
+    at += n[size] + gap
+  }
+}
+
+/** Turns a connection round, so it runs the other way. Only for ports that allow both. */
+export function reverseConnection(doc: Doc, id: Id): boolean {
+  const c = doc.connections[id]
+  if (!c || orient(doc, c.to, c.from).from.portId !== c.to.portId) return false
+  const { from, to } = c
+  c.from = { ...to }
+  c.to = { ...from }
+  c.cable.path.reverse()
+  c.cable.clips.reverse()
+  return true
 }

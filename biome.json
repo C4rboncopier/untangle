@@ -8,7 +8,12 @@
     "enabled": true,
     "rules": { "preset": "recommended", "style": { "noNonNullAssertion": "off" } }
   },
+  "css": { "formatter": { "quoteStyle": "single" } },
   "overrides": [
+    {
+      "includes": ["**/*.css"],
+      "linter": { "rules": { "style": { "noDescendingSpecificity": "off" } } }
+    },
     {
       "includes": ["src/cables/**", "src/document/**"],
       "linter": {

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <title>Untangle</title>
+  <rect width="32" height="32" rx="6" fill="#2b2e31" />
+  <path d="M6 10h4c7 0 5 12 12 12h4" fill="none" stroke="#f07a2e" stroke-width="4" stroke-linecap="round" />
+  <path d="M6 22h4c2.4 0 3.7-1.4 4.7-3.2M17.5 13c1-1.7 2.3-3 4.5-3h4" fill="none" stroke="#2fb3a4" stroke-width="4" stroke-linecap="round" />
+</svg>

@@ -4,21 +4,27 @@ import {
   addClip,
   addNode,
   addPort,
+  addTie,
+  alignNodes,
   bundle,
   connect,
   createDoc,
   createNode,
   disconnect,
+  distributeNodes,
   duplicate,
   groupNodes,
   moveNodes,
   reconnect,
   removeNodes,
   removePort,
+  removeTie,
+  reverseConnection,
   unbundle,
   ungroup,
 } from './ops'
 import { canConnect } from './rules'
+import { danglingReferences } from './testing'
 import type { Doc, NodeTemplate, Port } from './types'
 
 const port = (name: string, dir: Port['dir'], over: Partial<Port> = {}): Omit<Port, 'id'> => ({
@@ -177,6 +183,42 @@ describe('port rules', () => {
   })
 })
 
+describe('arranging', () => {
+  test('aligning moves nodes to a shared edge, following a locked one', () => {
+    const { doc, ids } = docWith(3)
+    doc.nodes[ids[1]].locked = true
+    alignNodes(doc, ids, 'left')
+    expect(ids.map((id) => doc.nodes[id].x)).toEqual([300, 300, 300])
+  })
+
+  test('distributing leaves equal gaps and keeps the outer two in place', () => {
+    const { doc, ids } = docWith(3)
+    doc.nodes[ids[1]].x = 210
+    distributeNodes(doc, ids, 'x')
+    expect(ids.map((id) => doc.nodes[id].x)).toEqual([0, 300, 600])
+  })
+
+  test('only a connection between either-way ports can be turned round', () => {
+    const { doc, ids } = docWith(2)
+    const c = wire(doc, ids[0], ids[1])
+    expect(reverseConnection(doc, c)).toBe(false)
+    for (const id of ids) for (const p of doc.nodes[id].ports) p.dir = 'both'
+    expect(reverseConnection(doc, c)).toBe(true)
+    expect(doc.connections[c].from.nodeId).toBe(ids[1])
+  })
+
+  test('nodes can be copied in from another document', () => {
+    const { doc: source, ids } = docWith(2)
+    wire(source, ids[0], ids[1])
+    groupNodes(source, ids, 'Pair')
+    const doc = createDoc('Other')
+    duplicate(doc, ids, 0, 0, source)
+    expect(Object.keys(doc.nodes)).toHaveLength(2)
+    expect(Object.keys(doc.connections)).toHaveLength(1)
+    expect(danglingReferences(doc)).toEqual([])
+  })
+})
+
 describe('bundles, clips and groups', () => {
   const tie = { x: 100, y: 100, angle: 0 }
 
@@ -188,6 +230,20 @@ describe('bundles, clips and groups', () => {
     const id = bundle(doc, [a, b], [tie])!
     expect(doc.bundles[id].members).toEqual([a, b])
     expect(doc.connections).toEqual(before)
+  })
+
+  test('bundled cables are laid afresh, but keep their clips', () => {
+    const { doc, ids } = docWith(4)
+    const cables = [wire(doc, ids[0], ids[1]), wire(doc, ids[2], ids[3])]
+    const { cable } = doc.connections[cables[0]]
+    cable.path = [
+      { x: 0, y: 0 },
+      { x: 50, y: 90 },
+    ]
+    addClip(doc, cables[0], { x: 20, y: 20 }, 0)
+    bundle(doc, cables, [tie])
+    expect(cable.path).toEqual([])
+    expect(cable.clips).toHaveLength(1)
   })
 
   test('a cable belongs to one bundle at a time', () => {
@@ -217,6 +273,31 @@ describe('bundles, clips and groups', () => {
     const id = bundle(doc, all, [tie])!
     unbundle(doc, [all[1]])
     expect(doc.bundles[id].members).toEqual([all[0], all[2]])
+  })
+
+  test('a new tie joins the trunk where it fits, and ties turn to follow it', () => {
+    const { doc, ids } = docWith(4)
+    const pair = [wire(doc, ids[0], ids[1]), wire(doc, ids[2], ids[3])]
+    const id = bundle(doc, pair, [
+      { x: 0, y: 0, angle: 0 },
+      { x: 100, y: 100, angle: 0 },
+    ])!
+    addTie(doc, id, { x: 100, y: 0 })
+    expect(doc.bundles[id].ties.map((t) => [t.x, t.y])).toEqual([
+      [0, 0],
+      [100, 0],
+      [100, 100],
+    ])
+    expect(doc.bundles[id].ties[1].angle).toBeCloseTo(Math.PI / 4)
+  })
+
+  test('removing the last tie releases the bundle and keeps the cables', () => {
+    const { doc, ids } = docWith(4)
+    const pair = [wire(doc, ids[0], ids[1]), wire(doc, ids[2], ids[3])]
+    const id = bundle(doc, pair, [tie])!
+    removeTie(doc, id, doc.bundles[id].ties[0].id)
+    expect(doc.bundles).toEqual({})
+    expect(Object.keys(doc.connections)).toEqual(pair)
   })
 
   test('clips stay ordered along the cable', () => {

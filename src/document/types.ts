@@ -29,7 +29,7 @@ export interface Node {
   y: number
   w: number
   h: number
-  /** Key of a cable colour used for the node's marker, or empty for none. */
+  /** Key of a cable color used for the node's marker, or empty for none. */
   color: string
   icon: string
   locked: boolean
@@ -54,7 +54,7 @@ export interface Connection {
   to: End
   directed: boolean
   label: string
-  /** Key of a cable colour. */
+  /** Key of a cable color. */
   color: string
   category: string
   cable: {

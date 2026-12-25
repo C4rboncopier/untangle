@@ -321,6 +321,35 @@ describe('clips', () => {
   })
 })
 
+describe('tied stretches and slack', () => {
+  test('a taut stretch between two ties is pulled straight', () => {
+    const world = makeWorld()
+    const from = { x: 60, y: 110 }
+    const to = { x: 260, y: 150 }
+    // As a bundle does it: a lead-in and a lead-out keep the ties in line with the stretch.
+    world.setHolds('c', [
+      { id: 't1<', x: 40, y: 106, taut: true },
+      { id: 't1', ...from, taut: true },
+      { id: 't2', ...to, taut: true },
+      { id: 't2>', x: 280, y: 154 },
+    ])
+    world.tidy('c')
+    settle(world)
+    const tied = world.curve('c', 6).filter((p) => p.x > 100 && p.x < 230)
+    expect(tied.length).toBeGreaterThan(8)
+    for (const p of tied) expect(distanceToPolyline(p, [from, to])).toBeLessThan(1)
+  })
+
+  test('a cable can have more slack than the rest of the table', () => {
+    const world = makeWorld()
+    world.setSlack('c', 0.35)
+    world.tidy('c')
+    settle(world)
+    const wanted = arcLength(layPath(A, right, B, left, 0.35))
+    expect(arcLength(world.curve('c', 6)) / wanted).toBeCloseTo(1, 1)
+  })
+})
+
 describe('robustness', () => {
   test('ends in the same shape at 30, 60 and 144 Hz', () => {
     const shapes = [30, 60, 144].map((hz) => {

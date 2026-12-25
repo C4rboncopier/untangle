@@ -29,7 +29,7 @@ describe('Ribbon', () => {
     }
   })
 
-  test('uvs carry distance along the cable and signed offset from its centre', () => {
+  test('uvs carry distance along the cable and signed offset from its center', () => {
     const r = new Ribbon()
     r.build(x, y, 5, 7)
     expect(r.uvs[0]).toBe(0)

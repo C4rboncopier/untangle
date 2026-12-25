@@ -9,7 +9,7 @@ export class Ribbon {
   static readonly SAMPLES = 4
 
   positions = new Float32Array(0)
-  /** For each vertex: distance along the cable, then signed distance from its centre, in px. */
+  /** For each vertex: distance along the cable, then signed distance from its center, in px. */
   uvs = new Float32Array(0)
   indices = new Uint32Array(0)
   vertexCount = 0

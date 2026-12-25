@@ -9,6 +9,8 @@ export interface End extends Vec {
 /** A clip or tie holding the cable at a point. Listed in order from start to end. */
 export interface Hold extends Vec {
   id: string
+  /** Pulled straight from here to the next hold, with no slack. */
+  taut?: boolean
 }
 
 interface HoldState extends Hold {
@@ -65,10 +67,14 @@ export class Cable {
   /** Rest length of the segment from particle i to i + 1. */
   rest = new Float64Array(0)
   awake = false
+  /** Goes up whenever the shape changes, so drawing can tell what to update. */
+  version = 0
   start: End
   end: End
   holds: HoldState[] = []
   grab: (Vec & { index: number }) | null = null
+  /** Spare length for this cable alone. Null follows the rest of the table. */
+  slack: number | null = null
 
   private px = new Float64Array(0)
   private py = new Float64Array(0)
@@ -137,15 +143,17 @@ export class Cable {
     })
     this.measureRest()
     this.sleep()
+    this.version++
   }
 
   private fresh(holds: readonly Hold[], slack: number): Vec[] {
-    const stops: End[] = [this.start, ...holds.map((h) => ({ ...h, dir: null })), this.end]
+    const stops = [this.start, ...holds.map((h) => ({ ...h, dir: null })), this.end]
     const out: Vec[] = [{ x: this.start.x, y: this.start.y }]
     for (let i = 1; i < stops.length; i++) {
       const a = stops[i - 1]
       const b = stops[i]
-      out.push(...layPath(a, a.dir, b, b.dir, slack).slice(1))
+      const spare = 'taut' in a && a.taut ? 0 : slack
+      out.push(...layPath(a, a.dir, b, b.dir, spare).slice(1))
     }
     return out
   }
@@ -178,7 +186,10 @@ export class Cable {
     const kept = new Map(this.holds.map((h) => [h.id, h]))
     const unchanged =
       holds.length === this.holds.length &&
-      holds.every((h, i) => this.holds[i].id === h.id && same(this.holds[i], h))
+      holds.every((h, i) => {
+        const old = this.holds[i]
+        return old.id === h.id && !old.taut === !h.taut && same(old, h)
+      })
     if (unchanged) return
     this.surplus.clear()
 
@@ -229,6 +240,7 @@ export class Cable {
     const [index] = this.remesh([Math.max(low, Math.min(high, at))])
     this.grab = { index, x: this.x[index], y: this.y[index] }
     this.tidying = 0
+    this.version++
     this.wake()
   }
 
@@ -248,6 +260,7 @@ export class Cable {
   /** Runs `steps` substeps. Returns true if the cable came to rest. */
   advance(steps: number, tuning: Tuning): boolean {
     const dt = steps * SUBSTEP
+    this.version++
     this.remeshIfUneven()
     const anchors = this.anchors(dt)
     const moving = anchors.some((a) => a.fromX !== a.toX || a.fromY !== a.toY)
@@ -370,13 +383,18 @@ export class Cable {
       for (let i = first; i < final; i++) length += this.rest[i]
       if (length === 0) continue
 
-      // Never shorter than the straight line it has to cover.
+      const from = this.holds.find((h) => h.index === a.index)
+      const key = from?.id ?? (a.index === 0 ? '' : 'grab')
+      const taut = Boolean(from?.taut)
+      // Never shorter than the straight line it has to cover. A taut stretch gets nothing extra:
+      // over 200 px, a single spare px is enough for a bow of 9 px.
       const p = at.get(first)!
       const q = at.get(final)!
-      const least = 1.004 * Math.hypot(q.toX - p.toX, q.toY - p.toY) + 0.5
+      const chord = Math.hypot(q.toX - p.toX, q.toY - p.toY)
+      const least = taut ? chord : 1.004 * chord + 0.5
 
       let wanted = length
-      const key = this.holds.find((h) => h.index === a.index)?.id ?? (a.index === 0 ? '' : 'grab')
+      const slack = taut ? 0 : (this.slack ?? tuning.slack)
       const held = this.grab && (a.index === this.grab.index || b.index === this.grab.index)
       if (held) {
         this.surplus.delete(key)
@@ -386,15 +404,17 @@ export class Cable {
           Math.hypot(b.toX - b.fromX, b.toY - b.fromY)
         let surplus = this.surplus.get(key) ?? 0
         if (travel > 0 || this.tidying > 0) {
-          const before = natural(a.fromX, a.fromY, aDir, b.fromX, b.fromY, bDir, tuning.slack)
-          const now = natural(a.toX, a.toY, aDir, b.toX, b.toY, bDir, tuning.slack)
+          const before = natural(a.fromX, a.fromY, aDir, b.fromX, b.fromY, bDir, slack)
+          const now = natural(a.toX, a.toY, aDir, b.toX, b.toY, bDir, slack)
           const stubs = (aDir ? STUB : 0) + (bDir ? STUB : 0)
-          const spare = Math.max(0, length - surplus + stubs - before)
+          const extra = length - surplus + stubs - before
+          // Travel only takes slack in. Tidying also pays it out, up to what a fresh lay has.
+          const spare = this.tidying > 0 ? extra : Math.max(0, extra)
           const tidied =
-            1 - Math.exp(-travel / TIDY_DISTANCE - (this.tidying > 0 ? dt / TIDY_EASE : 0))
-          surplus += before - now + spare * tidied
+            1 - Math.exp(-travel / TIDY_DISTANCE - (this.tidying > 0 || taut ? dt / TIDY_EASE : 0))
+          surplus += before - now + spare * (taut ? 1 : tidied)
           towed = Math.max(towed, this.tidying > 0 ? Number.POSITIVE_INFINITY : travel / dt)
-          this.easeTowardLay(a, aDir, b, bDir, first, final, tuning.slack, tidied)
+          this.easeTowardLay(a, aDir, b, bDir, first, final, slack, tidied)
         }
         const change = surplus > 0 ? Math.min(surplus, length * TAKE_IN_RATE * dt) : surplus
         wanted = length - change
