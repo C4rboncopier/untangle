@@ -247,14 +247,19 @@ export class Workspace {
     const jump = kind === 'undo' || kind === 'redo' || kind === 'cancel' || kind === 'load'
     if (same && !(jump && cable.awake)) return
 
+    const holds = holdsFor(doc, c.id)
+    const ends = [endPoint(doc, c.from), endPoint(doc, c.to)] as const
+    const loose = (which: 0 | 1) =>
+      (this.heldPlug?.id === c.id && this.heldPlug.which === which) ||
+      this.seating.some((s) => s.id === c.id && s.which === which)
+    if (!jump && ends[0] && ends[1] && !loose(0) && !loose(1)) {
+      this.world.carry(c.id, ends[0], ends[1], holds)
+    }
     for (const which of [0, 1] as const) {
-      const busy = this.heldPlug?.id === c.id && this.heldPlug.which === which
-      if (busy || this.seating.some((s) => s.id === c.id && s.which === which)) continue
-      const at = endPoint(doc, which === 0 ? c.from : c.to)
-      if (at) this.world.setEnd(c.id, which, at)
+      const at = ends[which]
+      if (at && !loose(which)) this.world.setEnd(c.id, which, at)
     }
     this.world.setSlack(c.id, c.cable.slack)
-    const holds = holdsFor(doc, c.id)
     if (jump) {
       this.world.place(c.id, c.cable.path, holds)
       return

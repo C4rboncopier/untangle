@@ -25,6 +25,33 @@ test('dragging a node is one step to undo', async ({ table, page }) => {
   expect(await table.node('A')).toMatchObject({ x: 330, y: 290 })
 })
 
+test('moving both ends of a cable keeps the shape it was given', async ({ table, page }) => {
+  await table.load({ A: [200, 200], B: [700, 200] }, [['A', 'B']])
+  const middle = await table.cable()
+  await table.drag(middle, { x: middle.x, y: middle.y + 150 }, 15)
+  await table.rest()
+  const shape = () =>
+    page.evaluate(() => {
+      const { world, doc } = window.untangle
+      const curve = world.curve(doc.cableOrder[0], 2)
+      return curve.map((p) => [Math.round(p.x - curve[0].x), Math.round(p.y - curve[0].y)])
+    })
+  const before = await shape()
+  await page.keyboard.press('Control+a')
+  const at = await table.title('A')
+  await table.drag(at, { x: at.x + 90, y: at.y + 200 }, 15)
+  expect(await table.node('B')).toMatchObject({ x: 790, y: 400 })
+  expect(await shape()).toEqual(before)
+  await page.keyboard.press('Control+z')
+  await table.rest()
+  expect(await table.node('B')).toMatchObject({ x: 700, y: 200 })
+  // Saved shapes are compact, so coming back is exact to a pixel, not to the last decimal.
+  const back = await shape()
+  before.forEach(([x, y], i) => {
+    expect(Math.hypot(back[i][0] - x, back[i][1] - y)).toBeLessThan(2)
+  })
+})
+
 test('Escape puts back a node that is being dragged', async ({ table, page }) => {
   await table.load({ A: [200, 200] })
   const at = await table.title('A')

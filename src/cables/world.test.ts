@@ -321,6 +321,44 @@ describe('clips', () => {
   })
 })
 
+describe('carrying a whole cable', () => {
+  const by = <T extends Vec>(p: T, dx: number, dy: number): T => ({
+    ...p,
+    x: p.x + dx,
+    y: p.y + dy,
+  })
+
+  test('keeps its exact shape and stays asleep when everything moves together', () => {
+    const world = makeWorld()
+    const hold = { id: 'k', x: 160, y: 120 }
+    world.setHolds('c', [hold])
+    settle(world)
+    const before = world.curve('c', 3)
+    const start = by(world.end('c', 0), 40, 15)
+    const end = by(world.end('c', 1), 40, 15)
+    expect(world.carry('c', start, end, [by(hold, 40, 15)])).toBe(true)
+    expect(world.awakeCount).toBe(0)
+    world.curve('c', 3).forEach((p, i) => {
+      expect(p.x).toBeCloseTo(before[i].x + 40)
+      expect(p.y).toBeCloseTo(before[i].y + 15)
+    })
+    expect(world.end('c', 1)).toEqual(end)
+  })
+
+  test('does nothing when the ends, or a clip, move differently', () => {
+    const world = makeWorld()
+    const hold = { id: 'k', x: 160, y: 120 }
+    world.setHolds('c', [hold])
+    settle(world)
+    const start = world.end('c', 0)
+    const end = world.end('c', 1)
+    expect(world.carry('c', by(start, 40, 0), end, [hold])).toBe(false)
+    expect(world.carry('c', by(start, 40, 0), by(end, 40, 0), [hold])).toBe(false)
+    expect(world.carry('c', by(start, 40, 0), by(end, 40, 0), [])).toBe(false)
+    expect(world.end('c', 0)).toEqual(start)
+  })
+})
+
 describe('tied stretches and slack', () => {
   test('a taut stretch between two ties is pulled straight', () => {
     const world = makeWorld()

@@ -219,6 +219,53 @@ describe('arranging', () => {
   })
 })
 
+describe('moving both ends of a cable', () => {
+  const at = { x: 40, y: 60 }
+  const setup = () => {
+    const { doc, ids } = docWith(4)
+    const cables = [wire(doc, ids[0], ids[1]), wire(doc, ids[2], ids[3])]
+    bundle(doc, cables, [{ x: 100, y: 100, angle: 0 }])
+    addClip(doc, cables[0], at, 0)
+    const { cable } = doc.connections[cables[0]]
+    cable.path = [{ x: 0, y: 0 }, at, { x: 90, y: 0 }]
+    return { doc, ids, cable, tie: Object.values(doc.bundles)[0].ties[0] }
+  }
+
+  test('takes its shape and clips along', () => {
+    const { doc, ids, cable } = setup()
+    moveNodes(doc, [ids[0], ids[1]], 10, -5)
+    expect(cable.path[1]).toEqual({ x: 50, y: 55 })
+    expect(cable.clips[0]).toMatchObject({ x: 50, y: 55 })
+  })
+
+  test('takes a tie along only when every cable in it moves', () => {
+    const { doc, ids, tie } = setup()
+    moveNodes(doc, [ids[0], ids[1]], 10, 0)
+    expect(tie.x).toBe(100)
+    moveNodes(doc, ids, 10, 0)
+    expect(tie.x).toBe(110)
+  })
+
+  test('moving one end leaves shape and clips alone', () => {
+    const { doc, ids, cable } = setup()
+    moveNodes(doc, [ids[0]], 10, 0)
+    expect(cable.path[1]).toEqual(at)
+    expect(cable.clips[0]).toMatchObject(at)
+  })
+
+  test('a locked clip or node stays, so the cable is not carried', () => {
+    const { doc, ids, cable } = setup()
+    cable.clips[0].locked = true
+    moveNodes(doc, [ids[0], ids[1]], 10, 0)
+    expect(cable.clips[0]).toMatchObject(at)
+    expect(cable.path[1]).toEqual(at)
+    cable.clips[0].locked = false
+    doc.nodes[ids[1]].locked = true
+    moveNodes(doc, [ids[0], ids[1]], 10, 0)
+    expect(cable.clips[0]).toMatchObject(at)
+  })
+})
+
 describe('bundles, clips and groups', () => {
   const tie = { x: 100, y: 100, angle: 0 }
 

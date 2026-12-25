@@ -68,13 +68,28 @@ export function addNode(doc: Doc, node: Node): Id {
   return node.id
 }
 
+/** Moves nodes. A cable whose two ends both move goes along whole, with its shape and clips. */
 export function moveNodes(doc: Doc, ids: Iterable<Id>, dx: number, dy: number): void {
   if (dx === 0 && dy === 0) return
-  for (const id of ids) {
-    const node = doc.nodes[id]
-    if (!node || node.locked) continue
-    node.x += dx
-    node.y += dy
+  const moved = new Set([...ids].filter((id) => doc.nodes[id] && !doc.nodes[id].locked))
+  const shift = (p: Point) => {
+    p.x += dx
+    p.y += dy
+  }
+  for (const id of moved) shift(doc.nodes[id])
+  if (moved.size === 0) return
+
+  const carried = new Set<Id>()
+  for (const c of Object.values(doc.connections)) {
+    if (!moved.has(c.from.nodeId) || !moved.has(c.to.nodeId)) continue
+    if (c.cable.clips.some((k) => k.locked)) continue
+    carried.add(c.id)
+    c.cable.path.forEach(shift)
+    c.cable.clips.forEach(shift)
+  }
+  for (const b of Object.values(doc.bundles)) {
+    if (!b.members.every((id) => carried.has(id))) continue
+    for (const t of b.ties) if (!t.locked) shift(t)
   }
 }
 

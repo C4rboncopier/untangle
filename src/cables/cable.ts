@@ -182,6 +182,37 @@ export class Cable {
     this.wake()
   }
 
+  /**
+   * Moves the cable as one piece, if its ends and holds all moved by the same amount.
+   * Returns false, having done nothing, if they did not.
+   */
+  carry(start: End, end: End, holds: readonly Hold[]): boolean {
+    const dx = start.x - this.start.x
+    const dy = start.y - this.start.y
+    if ((dx === 0 && dy === 0) || this.grab || holds.length !== this.holds.length) return false
+    const along = (from: Vec, to: Vec) =>
+      Math.abs(to.x - from.x - dx) < 1e-6 && Math.abs(to.y - from.y - dy) < 1e-6
+    const sameWay = (a: Vec | null, b: Vec | null) => a === b || Boolean(a && b && same(a, b))
+    if (!along(this.end, end)) return false
+    if (!sameWay(this.start.dir, start.dir) || !sameWay(this.end.dir, end.dir)) return false
+    if (!holds.every((h, i) => h.id === this.holds[i].id && along(this.holds[i], h))) return false
+
+    for (let i = 0; i < this.n; i++) {
+      this.x[i] += dx
+      this.y[i] += dy
+    }
+    this.safeX = this.x.slice(0, this.n)
+    this.safeY = this.y.slice(0, this.n)
+    this.start = { ...start }
+    this.end = { ...end }
+    this.holds.forEach((h, i) => {
+      h.x = holds[i].x
+      h.y = holds[i].y
+    })
+    this.version++
+    return true
+  }
+
   setHolds(holds: readonly Hold[]): void {
     const kept = new Map(this.holds.map((h) => [h.id, h]))
     const unchanged =

@@ -76,6 +76,11 @@ export class CableWorld {
     this.cables.get(id)?.setEnd(which, end)
   }
 
+  /** Moves a cable as one piece when its ends and holds all moved equally. */
+  carry(id: string, start: End, end: End, holds: readonly Hold[]): boolean {
+    return this.cables.get(id)?.carry(start, end, holds) ?? false
+  }
+
   setHolds(id: string, holds: readonly Hold[]): void {
     this.cables.get(id)?.setHolds(holds)
   }
