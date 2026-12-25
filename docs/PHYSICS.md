@@ -16,10 +16,10 @@ Each substep, in this order:
 
 1. **Predict** free particles from their velocity. Move held particles along their path for the frame.
 2. **Repeat `iterations` times:**
-   1. *Reach limit.* No particle may be further from a held point than the cable between is long.
-   2. *Bends.* The middle particle moves toward the line between its neighbours, and they move the
+   1. _Reach limit._ No particle may be further from a held point than the cable between is long.
+   2. _Bends._ The middle particle moves toward the line between its neighbours, and they move the
       other way. Soft always, firm when tighter than `minRadius`.
-   3. *Lengths.* Alternating sweep direction, so shapes don't lean.
+   3. _Lengths._ Alternating sweep direction, so shapes don't lean.
 3. **Friction**, as a position change. A particle that moved less than friction allows goes back
    exactly. This is what makes a cable truly stop.
 
@@ -28,15 +28,15 @@ pushing only the outer two particles of a bend stretched the cable. Both were me
 
 ## Behaviour on top of the solver
 
-| Behaviour | How |
-|---|---|
-| Never tethers a node | Rest lengths grow with the distance to cover (`fitLength`) |
-| Takes slack back | Surplus is removed at up to `TAKE_IN_RATE` of the length per second |
-| Carried cables tidy themselves | While an end travels, particles ease toward a fresh lay (`TIDY_DISTANCE`) |
-| Towed cables sweep, handled cables grip | `loose` lowers friction and raises stiffness while an end moves |
-| Always settles | Friction ramps up 0.2 s after the last outside movement |
-| Sleeps | After 0.05 s with no movement. Particles are respaced evenly, then nothing runs. |
-| Recovers from bad numbers | Rebuilt from the last resting shape, with one console warning |
+| Behaviour                               | How                                                                              |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| Never tethers a node                    | Rest lengths grow with the distance to cover (`fitLength`)                       |
+| Takes slack back                        | Surplus is removed at up to `TAKE_IN_RATE` of the length per second              |
+| Carried cables tidy themselves          | While an end travels, particles ease toward a fresh lay (`TIDY_DISTANCE`)        |
+| Towed cables sweep, handled cables grip | `loose` lowers friction and raises stiffness while an end moves                  |
+| Always settles                          | Friction ramps up 0.2 s after the last outside movement                          |
+| Sleeps                                  | After 0.05 s with no movement. Particles are respaced evenly, then nothing runs. |
+| Recovers from bad numbers               | Rebuilt from the last resting shape, with one console warning                    |
 
 Everything about feel is in `tuning.ts`. Constants at the top of `cable.ts` control the behaviours
 in this table.
@@ -45,12 +45,12 @@ in this table.
 
 Stretch of the worst segment while the far end swings in a circle:
 
-| Version | 900 px/s | 2,700 px/s |
-|---|---|---|
-| First version | 52% | 91% |
-| Slack taken in gradually | 44% | 73% |
-| Bend moves all three particles | 7% | 11% |
-| Length change spread over substeps, reach limit first | 3% | 14% |
+| Version                                               | 900 px/s | 2,700 px/s |
+| ----------------------------------------------------- | -------- | ---------- |
+| First version                                         | 52%      | 91%        |
+| Slack taken in gradually                              | 44%      | 73%        |
+| Bend moves all three particles                        | 7%       | 11%        |
+| Length change spread over substeps, reach limit first | 3%       | 14%        |
 
 Shape after the same gesture at 30, 60, 120, 144 and 240 Hz differs by less than 1 px.
 

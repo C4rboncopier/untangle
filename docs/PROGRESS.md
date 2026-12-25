@@ -2,10 +2,10 @@
 
 To continue: read this file, then `docs/DECISIONS.md`. The full plan is `docs/PLAN.md`.
 
-| Phase | State |
-|---|---|
+| Phase              | State                                        |
+| ------------------ | -------------------------------------------- |
 | 1. Cable prototype | Done. Waiting for the owner's own feel test. |
-| 2. Workspace | Next |
+| 2. Workspace       | Next                                         |
 
 ## Try it
 

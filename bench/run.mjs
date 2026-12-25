@@ -28,7 +28,11 @@ function measure(count, moving) {
     for (let k = 0; k < moving; k++) {
       const e = ends[k]
       const t = f / 60
-      world.setEnd(`${k}`, 1, { x: e.x + 120 * Math.sin(t * 5), y: e.y + 120 * Math.sin(t * 4), dir: left })
+      world.setEnd(`${k}`, 1, {
+        x: e.x + 120 * Math.sin(t * 5),
+        y: e.y + 120 * Math.sin(t * 4),
+        dir: left,
+      })
     }
     const before = performance.now()
     world.step(1 / 60)
@@ -38,8 +42,21 @@ function measure(count, moving) {
   const at = (q) => Number(kept[Math.floor(kept.length * q)].toFixed(3))
   let particles = 0
   for (const id of world.ids()) particles += world.get(id).n
-  return { cables: count, moving, particles: Math.round(particles / count), p50: at(0.5), p95: at(0.95), p99: at(0.99) }
+  return {
+    cables: count,
+    moving,
+    particles: Math.round(particles / count),
+    p50: at(0.5),
+    p95: at(0.95),
+    p99: at(0.99),
+  }
 }
 
 measure(100, 100) // warm-up
-console.table([measure(100, 10), measure(100, 100), measure(500, 500), measure(2000, 40), measure(500, 0)])
+console.table([
+  measure(100, 10),
+  measure(100, 100),
+  measure(500, 500),
+  measure(2000, 40),
+  measure(500, 0),
+])
