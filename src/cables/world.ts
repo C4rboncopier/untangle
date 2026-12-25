@@ -130,7 +130,7 @@ export class CableWorld {
   }
 
   release(): void {
-    if (this.held) this.cables.get(this.held.id)?.letGo()
+    if (this.held) this.cables.get(this.held.id)?.letGo(this.tuning)
     this.held = null
   }
 

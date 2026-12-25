@@ -87,7 +87,19 @@ test('a cable stays where it is pulled, and undo brings it back', async ({ table
   await table.drag(before, { x: before.x, y: before.y + 180 }, 20)
   await table.rest()
   const after = await table.cable()
-  expect(after.y - before.y).toBeGreaterThan(140)
+  // The place it was let go is still on the cable, give or take. Some browsers fit this whole pull
+  // into a few frames, which counts as a flick. The physics tests measure it more closely.
+  const off = await page.evaluate(
+    (at) => {
+      const ws = window.untangle
+      const box = ws.host.getBoundingClientRect()
+      const p = ws.view.toWorld({ x: at.x - box.x, y: at.y - box.y })
+      const [id] = Object.keys(ws.doc.connections)
+      return Math.min(...ws.world.curve(id, 8).map((q) => Math.hypot(q.x - p.x, q.y - p.y)))
+    },
+    { x: before.x, y: before.y + 180 },
+  )
+  expect(off).toBeLessThan(30)
   await page.waitForTimeout(400)
   expect(await table.cable()).toEqual(after)
   await page.keyboard.press('Control+z')

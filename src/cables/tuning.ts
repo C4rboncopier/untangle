@@ -23,8 +23,10 @@ export const defaultTuning: Readonly<Tuning> = {
   iterations: 2,
 }
 
-/** Fixed simulation step. Eight of these make one 60 Hz frame. */
+/** Fixed simulation step, s. */
 export const SUBSTEP = 1 / 480
+/** Substeps in a 60 Hz frame. */
+export const FRAME = 8
 /** Longest stretch of time simulated for one drawn frame. Anything beyond is dropped. */
 export const MAX_FRAME = 0.05
 /** Straight run where a cable leaves its plug, px. */

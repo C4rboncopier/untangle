@@ -207,6 +207,35 @@ describe('grabbing', () => {
     expect(distanceToPolyline(held, world.curve('c', 4))).toBeLessThan(14)
   })
 
+  test('a flick leaves the cable about where a slow pull does', () => {
+    /** Pulls to `to` in the given number of frames, lets go, and says how far off it ends up. */
+    const pulled = (to: Vec, frames: number) => {
+      const world = makeWorld()
+      const from = middle(world)
+      expect(world.grab('c', from)).toBe(true)
+      world.step(1 / 60)
+      for (let i = 1; i < frames; i++) {
+        const k = i / frames
+        world.moveGrab({ x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k })
+        world.step(1 / 60)
+      }
+      // The last movement and letting go can both come before the next frame.
+      world.moveGrab(to)
+      world.release()
+      settle(world)
+      return distanceToPolyline(to, world.curve('c', 4))
+    }
+    for (const to of [
+      { x: 160, y: 60 },
+      { x: 160, y: 200 },
+      { x: 420, y: -160 },
+      { x: 160, y: 420 },
+    ]) {
+      expect(pulled(to, 1)).toBeLessThan(pulled(to, 30) + 25)
+      expect(pulled(to, 4)).toBeLessThan(pulled(to, 30) + 25)
+    }
+  })
+
   test('comes to rest within 0.6 s of release', () => {
     for (const to of [
       { x: 160, y: 200 },

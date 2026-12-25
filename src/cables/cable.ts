@@ -1,5 +1,5 @@
 import { arcLength, curveAt, layPath, projectOnSegment, type Vec } from './geometry'
-import { MAX_PARTICLES, SEGMENT, STUB, SUBSTEP, type Tuning } from './tuning'
+import { FRAME, MAX_PARTICLES, SEGMENT, STUB, SUBSTEP, type Tuning } from './tuning'
 
 /** Where one end of a cable is. `dir` points out of the port, or is null while held by hand. */
 export interface End extends Vec {
@@ -47,7 +47,7 @@ const SLEEP_AFTER = 0.05
 /** Furthest a tight bend is opened in one pass, px. */
 const MAX_UNBEND = 0.3
 /** Fastest a cable may be moving at the moment it is let go, px/s. */
-const MAX_RELEASE_SPEED = 400
+const MAX_RELEASE_SPEED = 300
 
 const same = (a: Vec, b: Vec) => a.x === b.x && a.y === b.y
 
@@ -275,11 +275,17 @@ export class Cable {
     this.wake()
   }
 
-  letGo(): void {
+  letGo(tuning: Tuning): void {
     if (!this.grab) return
-    const i = this.grab.index
-    const speed = Math.hypot(this.vx[i], this.vy[i])
-    if (speed > MAX_RELEASE_SPEED) {
+    // The hand may have moved since the last frame. Follow it there first, or a quick flick would
+    // leave the cable short of where it was let go.
+    const at = this.grab.index
+    if (this.grab.x !== this.x[at] || this.grab.y !== this.y[at]) this.advance(FRAME, tuning)
+    // Every part is slowed, not only the held one. After a sudden pull the rest is still whipping
+    // about and would drag the cable hundreds of px from where it was left.
+    for (let i = 0; i < this.n; i++) {
+      const speed = Math.hypot(this.vx[i], this.vy[i])
+      if (speed <= MAX_RELEASE_SPEED) continue
       this.vx[i] *= MAX_RELEASE_SPEED / speed
       this.vy[i] *= MAX_RELEASE_SPEED / speed
     }
