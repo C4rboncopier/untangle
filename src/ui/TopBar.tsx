@@ -151,6 +151,7 @@ function WorkspaceMenu({ name }: { name: string }) {
             <CommandItem id="duplicate-workspace" />
             <CommandItem id="workspaces" />
             <CommandItem id="versions" />
+            <CommandItem id="analysis" />
             <Menu.Separator className="separator" />
             <CommandItem id="import" />
             <CommandItem id="export" />

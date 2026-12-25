@@ -463,6 +463,13 @@ export const commands: Command[] = [
     run: (ws) => ws.session.duplicate(ws.doc.id),
   },
   {
+    id: 'analysis',
+    label: 'Overview',
+    group: 'Workspace',
+    when: anything,
+    run: (ws) => ws.ui.setState({ dialog: 'analysis' }),
+  },
+  {
     id: 'versions',
     label: 'Earlier versions',
     group: 'Workspace',

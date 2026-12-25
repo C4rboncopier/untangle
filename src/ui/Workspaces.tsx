@@ -8,9 +8,7 @@ import type { Summary } from '../storage/library'
 import type { Sketch } from '../storage/sketch'
 import { useDoc, useWorkspace } from './context'
 import { IconButton } from './controls'
-
-export const counted = (n: number, word: string) =>
-  `${n.toLocaleString('en')} ${word}${n === 1 ? '' : 's'}`
+import { counted } from './counted'
 
 /** Where things stand, in one line: what is in it and whether it is safe. */
 export function Status() {

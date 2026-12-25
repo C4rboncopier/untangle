@@ -5,7 +5,7 @@ Newest last. Each entry says what was chosen, why, and what it replaces in the p
 ## Made with the owner, 2026-12-25
 
 - Cables lie on a table, seen from above. No gravity.
-- Patch bay look: matte neutral surfaces, colour only in cables.
+- Patch bay look: matte neutral surfaces, color only in cables.
 - Portfolio or personal tool. Beta and distribution work is reduced.
 - Build phases 1 to 7 overnight. The feel gate was judged by tests and recorded drags; the owner
   confirms the feel afterwards.
@@ -21,3 +21,34 @@ Newest last. Each entry says what was chosen, why, and what it replaces in the p
   left its cables crumpled, which failed the feel review. A nudge keeps your shape; a long carry
   tidies it.
 - **pixi.js asks to install agent skills through pnpm.** Left unapproved. The app doesn't need it.
+
+## Phases 2 to 4
+
+- **American spelling** in code and interface, to match the names libraries use ("color", "center").
+- **Dropping a plug on empty table disconnects it**, and undo plugs it back. Dropped on a node or a
+  port that refuses it, the plug returns.
+- **Dragging from an occupied port:** the plug itself unplugs, the inner half of the port starts
+  another cable.
+- **The receiving plug is pointed**, so direction never depends on color.
+- **New cables take the least-used color.**
+- **Tied cables run dead straight between ties**, with a short lead-in at each side. With spare
+  length they bowed into each other.
+- **Bundling lays its cables afresh** but keeps their clips.
+- **A cable whose two ends both move goes along whole**, with its clips, unless a clip is locked. Fixed
+  a drag of 50 nodes that took 33 ms a frame. It now takes 17 ms.
+- **Grid snapping is off by default.** Fades and glides are skipped with reduced motion.
+- **Node collision is left out.** The plan had it as optional. Cables pass beneath nodes, and Untangle
+  routes them around.
+
+## Phase 5
+
+- **The Untangle preview is the real arrangement**, not ghosts beside the old one. You judge the actual
+  result, and "Put it back" returns everything. The plan had ghosts.
+- **Two tabs on one workspace:** the tab that saves second goes on as a copy. Merging was not worth
+  its complexity.
+- **Files always open as their own workspace** and never replace one.
+- **Saved shapes keep 24 points**, not 16. Strongly curved cables came back up to 2 px off.
+- **Files are written without line breaks**, so the largest workspace allowed stays well under the
+  10 MB that can be opened. The same limits (2,000 nodes, 5,000 connections) apply while editing.
+- **No organization score.** The Overview gives plain facts, as the plan decided.
+- **Relaxed curves win over the engine's routes** wherever they stay visible. They look better.

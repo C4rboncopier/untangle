@@ -9,6 +9,7 @@ import type { End } from '../document/types'
 import { iconComponent } from '../presets/icons'
 import type { Settings } from '../settings/settings'
 import { soundNames } from '../settings/settings'
+import { Analysis } from './Analysis'
 import { useDoc, useSettings, useUi, useWorkspace } from './context'
 import { Choice, Field, IconButton, Keys, Toggle } from './controls'
 import { SocketShape } from './Inspector'
@@ -358,5 +359,6 @@ const contents: Partial<
   shortcuts: { title: 'Keyboard shortcuts', Content: Shortcuts },
   settings: { title: 'Settings', Content: SettingsForm },
   workspaces: { title: 'Workspaces', Content: Workspaces },
+  analysis: { title: 'Overview', Content: Analysis },
   versions: { title: 'Earlier versions', Content: Versions },
 }

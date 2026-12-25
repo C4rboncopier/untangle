@@ -100,7 +100,6 @@ const document = z.object({
   settings: z.object({
     grid: z.number().min(2).max(500).nullable(),
     slack: z.number().min(0).max(2),
-    collide: z.boolean(),
   }),
   viewport: z.object({ x: coordinate, y: coordinate, zoom: z.number().min(0.01).max(20) }),
 })

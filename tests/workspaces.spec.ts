@@ -180,3 +180,21 @@ test('an image of the workspace can be exported', async ({ table, page }) => {
   expect(bytes.readUInt32BE(16)).toBeGreaterThan(bytes.readUInt32BE(20) * 2)
   expect(bytes.length).toBeGreaterThan(8000)
 })
+
+test('the overview points out loops and loose nodes, and selects them', async ({ table, page }) => {
+  await table.load({ ...chain, D: [420, 420] }, [
+    ['A', 'B'],
+    ['B', 'C'],
+    ['C', 'A'],
+  ])
+  await menu(page, 'Overview')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByRole('button', { name: /^D\s*1/ }).click()
+  await expect(dialog).toBeHidden()
+  expect(await page.evaluate(() => [...window.untangle.selected])).toEqual([
+    (await table.node('D')).id,
+  ])
+  await menu(page, 'Overview')
+  await dialog.getByRole('button', { name: /A, .*and .*3/ }).click()
+  expect(await page.evaluate(() => window.untangle.selected.size)).toBe(3)
+})

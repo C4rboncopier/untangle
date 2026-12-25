@@ -38,6 +38,25 @@ pointer, keyboard ─▶ interaction ─▶ document store ─▶ sync ─▶ ca
 - Selection, hover and port highlights are a separate overlay, so they never redraw a node.
 - Each cable is one mesh with a shared shader, uploaded only while it moves.
 
+## Saving
+
+`Session` decides what is open and keeps it saved. `Library` is where it is kept: IndexedDB, or
+memory where a browser blocks that.
+
+- Saves run 500 ms after the last change, at most 3 s after the first, and when the page is hidden.
+  Never in the middle of a drag.
+- Each save checks a revision number inside one database transaction. If another tab saved first,
+  this tab goes on as a copy, so neither version is lost.
+- What was there before is kept as an earlier version, at most every ten minutes, ten per workspace.
+- Everything read back, from storage or a file, goes through `readDoc`. See `docs/SCHEMA.md`.
+
+## Untangle
+
+`arrange` turns the document into a graph for ELK, which runs in a worker and is loaded on first
+use. The result is shown as an open gesture on the document, so keeping it is `commit` and putting it
+back is `cancel`. Locked nodes, and everything outside the selection, stay. The rest is fitted around
+them. A cable gets a relaxed curve, or the engine's route if the curve would run behind a node.
+
 ## State
 
 | State                          | Where                                            | Saved      | Undoable |

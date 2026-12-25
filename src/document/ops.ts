@@ -37,7 +37,7 @@ export function createDoc(name: string): Doc {
     groups: {},
     bundles: {},
     cableOrder: [],
-    settings: { grid: null, slack: 0.05, collide: false },
+    settings: { grid: null, slack: 0.05 },
     viewport: { x: 0, y: 0, zoom: 1 },
   }
 }

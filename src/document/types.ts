@@ -58,7 +58,7 @@ export interface Connection {
   color: string
   category: string
   cable: {
-    /** Resting shape, port to port, 16 points or fewer. Empty means lay it fresh. */
+    /** Resting shape, port to port, 24 points or fewer. Empty means lay it fresh. */
     path: Point[]
     /** Spare length when laid, as a share of the distance. Null uses the workspace setting. */
     slack: number | null
@@ -100,8 +100,6 @@ export interface Doc {
     /** Grid spacing in px, or null for no grid snapping. */
     grid: number | null
     slack: number
-    /** Whether cables bend around nodes. */
-    collide: boolean
   }
   viewport: { x: number; y: number; zoom: number }
 }
