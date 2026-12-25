@@ -38,11 +38,11 @@ function OutlineList() {
   const doc = useDoc((d) => d)
   const selected = useUi((s) => s.selected)
   const cables = useMemo(() => byNode(doc), [doc])
-  // Reading order: top to bottom, then left to right, in rows as tall as a small node.
+  // Cables mostly run from left to right, so column by column puts what comes first at the top.
   const nodes = useMemo(
     () =>
       Object.values(doc.nodes).sort(
-        (a, b) => Math.round(a.y / 80) - Math.round(b.y / 80) || a.x - b.x,
+        (a, b) => Math.round(a.x / 120) - Math.round(b.x / 120) || a.y - b.y,
       ),
     [doc.nodes],
   )

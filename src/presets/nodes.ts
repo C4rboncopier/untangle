@@ -51,7 +51,7 @@ export const presetGroups: PresetGroup[] = [
       {
         preset: 'decision',
         name: 'Decision',
-        icon: 'split',
+        icon: 'diamond',
         ports: [input('Question'), output('Yes'), output('No')],
       },
       { preset: 'idea', name: 'Idea', icon: 'lightbulb', ports: [input('From'), output('To')] },
@@ -75,7 +75,7 @@ export const presetGroups: PresetGroup[] = [
       {
         preset: 'module',
         name: 'Module',
-        icon: 'package',
+        icon: 'blocks',
         ports: [input('Imports'), output('Exports')],
       },
       {

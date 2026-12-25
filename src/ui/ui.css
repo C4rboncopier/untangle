@@ -11,14 +11,6 @@
   --strong: #eceeef;
   --on-strong: #17181a;
   --shadow: 0 8px 24px rgb(0 0 0 / 0.42), 0 1px 3px rgb(0 0 0 / 0.4);
-  --orange: #f07a2e;
-  --teal: #2fb3a4;
-  --blue: #4d8ff0;
-  --yellow: #efc22f;
-  --red: #e8504b;
-  --green: #76b947;
-  --violet: #a07ff0;
-  --grey: #b4babf;
   --text-scale: 1;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: dark;
@@ -37,14 +29,6 @@
   --strong: #24282a;
   --on-strong: #ffffff;
   --shadow: 0 8px 24px rgb(20 26 30 / 0.18), 0 1px 3px rgb(20 26 30 / 0.16);
-  --orange: #d2570a;
-  --teal: #0c7f74;
-  --blue: #2162c4;
-  --yellow: #a87800;
-  --red: #c22f2b;
-  --green: #437f22;
-  --violet: #7148d0;
-  --grey: #565d62;
   color-scheme: light;
 }
 
@@ -146,6 +130,30 @@ textarea {
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   user-select: none;
+  container-type: inline-size;
+}
+
+/* In ems, so larger text drops the names earlier. */
+@container (max-width: 74em) {
+  .bar-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .find kbd {
+    display: none;
+  }
+
+  .topbar .find {
+    padding: 0 8px;
+  }
+}
+
+.workspace-name {
+  min-width: 0;
 }
 
 .workspace-name h1 {
@@ -266,7 +274,7 @@ kbd {
   padding: 1px 5px;
   border-radius: 3px;
   background: color-mix(in srgb, var(--muted) 18%, transparent);
-  color: var(--muted);
+  color: color-mix(in srgb, var(--muted) 50%, var(--text));
   font: inherit;
   font-size: 0.86rem;
   font-stretch: 88%;
@@ -397,20 +405,19 @@ kbd {
 
 .layout-bar {
   position: absolute;
-  bottom: 16px;
-  left: 50%;
+  inset: auto 16px 16px;
   z-index: 3;
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: calc(100% - 32px);
+  width: fit-content;
+  margin-inline: auto;
   padding: 8px 8px 8px 16px;
   background: var(--popup);
   border-radius: 6px;
   box-shadow:
     var(--shadow),
     0 0 0 1px var(--line);
-  translate: -50% 0;
   animation: rise 180ms var(--ease);
 }
 
@@ -420,6 +427,11 @@ kbd {
 
 .layout-bar strong {
   font-weight: 620;
+}
+
+/* Base UI would add this as an inline style, which the content policy forbids. */
+.base-ui-disable-scrollbar {
+  scrollbar-width: none;
 }
 
 /* Panels */
@@ -555,6 +567,7 @@ textarea:focus {
 
 input[type='range'] {
   width: 100%;
+  margin-inline: 0;
   accent-color: var(--strong);
 }
 
@@ -668,13 +681,19 @@ input[type='range'] {
 }
 
 .color[data-color='none'] {
-  background: linear-gradient(
-    to top right,
-    transparent calc(50% - 1px),
-    var(--muted) calc(50% - 1px) calc(50% + 1px),
-    transparent calc(50% + 1px)
-  );
+  position: relative;
+  overflow: hidden;
+  background: none;
   box-shadow: inset 0 0 0 1px var(--muted);
+}
+
+.color[data-color='none']::after {
+  position: absolute;
+  inset: -4px auto -4px calc(50% - 1px);
+  width: 2px;
+  background: var(--muted);
+  content: '';
+  rotate: 45deg;
 }
 
 .swatch {

@@ -8,6 +8,12 @@ export class Drawn extends Sprite {
   drawnScale = 0
   private readonly picture = document.createElement('canvas')
 
+  constructor() {
+    super()
+    // Half a pixel off would blur every letter.
+    this.roundPixels = true
+  }
+
   /** Paints a picture `w` by `h` world px, with its origin moved in by `margin`. */
   paint(w: number, h: number, margin: number, scale: number, paint: Paint): void {
     const width = Math.max(1, Math.ceil((w + margin * 2) * scale))

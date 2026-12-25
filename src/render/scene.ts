@@ -23,7 +23,7 @@ import { CableMaterial, CableMesh } from './cableMesh'
 import { drawNode, FONT, fitText, NODE_MARGIN } from './drawNode'
 import { Drawn } from './drawn'
 import { createHardware, type Hardware, PLUG_ANCHOR } from './hardware'
-import { cableHex, type Palette, palettes } from './palette'
+import { cableHex, type Palette, paletteFor } from './palette'
 import type { Viewport } from './viewport'
 
 /** Space between a group's members and its edge, and room for its label. */
@@ -82,6 +82,8 @@ interface CableView {
   label: Drawn | null
   labelText: string
   version: number
+  /** Straight pieces per particle in the mesh, finer when zoomed in. */
+  steps: number
   box: { left: number; top: number; right: number; bottom: number }
 }
 /** Something deleted, fading out before it goes. */
@@ -107,7 +109,7 @@ export class Scene {
   readonly canvas: HTMLCanvasElement
   marks: Marks = noMarks()
   textScale = 1
-  palette: Palette = palettes.dark
+  palette: Palette = paletteFor('dark', false)
   private readonly stage = new Container()
   private readonly grid: TilingSprite
   private readonly table = new Container({ isRenderGroup: true })
@@ -166,7 +168,7 @@ export class Scene {
       resolution: window.devicePixelRatio,
       width: view.width,
       height: view.height,
-      background: palettes.dark.canvas,
+      background: paletteFor('dark', false).canvas,
     })
     // Text is painted once per picture, so the font has to be there first.
     await Promise.allSettled([
@@ -336,8 +338,8 @@ export class Scene {
 
   private wantedScale(): number {
     if (this.pictureScale) return this.pictureScale
-    const step = 2 ** Math.ceil(Math.log2(this.view.zoom) - 0.05)
-    return Math.min(4, Math.max(0.5, step)) * window.devicePixelRatio
+    // Exactly the size on screen, so every pixel of the picture lands on one pixel.
+    return this.view.zoom * window.devicePixelRatio
   }
 
   private syncCable(c: Connection): void {
@@ -359,6 +361,7 @@ export class Scene {
         label: null,
         labelText: '',
         version: -1,
+        steps: 4,
         box: { left: 0, top: 0, right: 0, bottom: 0 },
       }
       this.cables.set(c.id, v)
@@ -586,10 +589,15 @@ export class Scene {
       face.alpha = lit(id)
     }
     const amount = this.glideAmount()
+    // Close up, a bend made of few straight pieces shows its corners.
+    const steps = view.zoom > 2 ? 16 : view.zoom > 1.2 ? 8 : 4
     for (const [id, v] of this.cables) {
       const cable = this.world.get(id)
       if (!cable) continue
-      if (v.version !== cable.version) this.shapeCable(v, cable, amount)
+      // Off screen, only the box matters, and it doesn't depend on the detail.
+      if (v.version !== cable.version || (v.steps !== steps && v.mesh.visible)) {
+        this.shapeCable(v, cable, amount, steps)
+      }
       const { box } = v
       const visible =
         box.left < seen.right &&
@@ -676,11 +684,12 @@ export class Scene {
     return { x, y }
   }
 
-  private shapeCable(v: CableView, cable: Cable, k: number): void {
+  private shapeCable(v: CableView, cable: Cable, k: number, steps: number): void {
     v.version = cable.version
+    v.steps = steps
     const { n } = cable
     const { x, y } = k < 1 ? this.pose(cable.id, cable, k) : cable
-    v.mesh.shape(x, y, n)
+    v.mesh.shape(x, y, n, steps)
     const { box } = v
     box.left = box.top = Number.POSITIVE_INFINITY
     box.right = box.bottom = Number.NEGATIVE_INFINITY

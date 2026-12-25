@@ -9,12 +9,30 @@ describe('Ribbon', () => {
     const r = new Ribbon()
     r.build(x, y, 5, 7)
     for (let i = 0; i < 5; i++) {
-      const v = i * Ribbon.SAMPLES * 4
+      const v = i * 4 * 4
       const cx = (r.positions[v] + r.positions[v + 2]) / 2
       const cy = (r.positions[v + 1] + r.positions[v + 3]) / 2
       expect(cx).toBeCloseTo(x[i], 3)
       expect(cy).toBeCloseTo(y[i], 3)
     }
+  })
+
+  test('more steps turn a bend in smaller angles, through the same particles', () => {
+    const sharpest = (steps: number) => {
+      const r = new Ribbon()
+      r.build(x, y, 5, 7, steps)
+      const middle = (s: number) =>
+        [0, 1].map((k) => (r.positions[s * 4 + k] + r.positions[s * 4 + k + 2]) / 2)
+      let most = 0
+      for (let s = 1; s < r.vertexCount / 2 - 1; s++) {
+        const [a, b, c] = [middle(s - 1), middle(s), middle(s + 1)]
+        const turn = Math.atan2(c[1] - b[1], c[0] - b[0]) - Math.atan2(b[1] - a[1], b[0] - a[0])
+        most = Math.max(most, Math.abs(turn))
+      }
+      expect(middle(steps)[0]).toBeCloseTo(40, 3)
+      return most
+    }
+    expect(sharpest(16)).toBeLessThan(sharpest(4) / 3)
   })
 
   test('has the requested width everywhere', () => {

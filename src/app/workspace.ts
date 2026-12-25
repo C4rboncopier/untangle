@@ -12,7 +12,7 @@ import type { Connection, Doc, End, Id, Node, NodeTemplate, Point } from '../doc
 import { Pointer } from '../interaction/pointer'
 import { genericNode } from '../presets/nodes'
 import { FrameLoop } from '../render/loop'
-import { cableColors, palettes, type ThemeName } from '../render/palette'
+import { cableColors, paletteFor, type ThemeName } from '../render/palette'
 import { Scene } from '../render/scene'
 import { type View, Viewport } from '../render/viewport'
 import type { SettingsStore, SoundName } from '../settings/settings'
@@ -149,7 +149,13 @@ export class Workspace {
     root.dataset.contrast = highContrast ? 'high' : 'normal'
     root.style.setProperty('--text-scale', String(textScale))
     this.scene.fadeTime = this.stillMotion ? 0 : 0.12
-    this.scene.setLook(palettes[this.theme], textScale)
+    const palette = paletteFor(this.theme, highContrast)
+    // The interface shows the same cable colors as the table.
+    root.style.setProperty('--canvas', palette.canvas)
+    for (const [name, hex] of Object.entries(palette.cables)) {
+      root.style.setProperty(`--${name}`, hex)
+    }
+    this.scene.setLook(palette, textScale)
     this.loop.request()
   }
 

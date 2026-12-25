@@ -174,14 +174,15 @@ function Connect({ close }: ContentProps) {
 function Shortcuts() {
   const groups = ['Edit', 'Cables', 'Arrange', 'View', 'Workspace'] as const
   return (
-    <div className="panel-body columns">
+    // biome-ignore lint/a11y/noNoninteractiveTabindex: with no control inside, only this lets the keyboard scroll it
+    <section className="panel-body columns" tabIndex={0} aria-label="Shortcuts">
       <section>
         <h3>On the table</h3>
         <dl className="keys">
           {[
             ['Double-click the table', 'Add a node'],
             ['Double-click a cable', 'Add a clip'],
-            ['Double-click a clip or tie', 'Remove it'],
+            ['Double-click it', 'Remove a clip or tie'],
             ['Drag from a port', 'Connect'],
             ['Drag a plug away', 'Disconnect'],
             ['Hold Space and drag', 'Move the view'],
@@ -214,7 +215,7 @@ function Shortcuts() {
           </section>
         )
       })}
-    </div>
+    </section>
   )
 }
 

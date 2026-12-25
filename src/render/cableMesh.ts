@@ -117,14 +117,10 @@ export class CableMesh extends Mesh<MeshGeometry, Shader> {
     this.eventMode = 'none'
   }
 
-  update(cable: Cable): void {
-    this.shape(cable.x, cable.y, cable.n)
-  }
-
-  /** Bends the ribbon through the first `n` points. */
-  shape(x: Float64Array, y: Float64Array, n: number): void {
+  /** Bends the ribbon through the first `n` points, in `steps` straight pieces between each two. */
+  shape(x: Float64Array, y: Float64Array, n: number, steps = 4): void {
     const { ribbon, geometry } = this
-    if (ribbon.build(x, y, n, EXTENT)) {
+    if (ribbon.build(x, y, n, EXTENT, steps)) {
       geometry.positions = ribbon.positions
       geometry.uvs = ribbon.uvs
       geometry.indices = ribbon.indices

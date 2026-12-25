@@ -1,3 +1,5 @@
+// First, so that Pixi never builds code from text, which the content policy forbids.
+import 'pixi.js/unsafe-eval'
 import '@fontsource-variable/archivo/wdth.css'
 import './ui/ui.css'
 import { createRoot } from 'react-dom/client'

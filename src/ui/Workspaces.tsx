@@ -12,13 +12,13 @@ import { IconButton } from './controls'
 import { counted } from './counted'
 
 /** Where things stand, in one line: what is in it and whether it is safe. */
-export function Status() {
+export function Status({ id }: { id: string }) {
   const ws = useWorkspace()
   const nodes = useDoc((d) => Object.keys(d.nodes).length)
   const cables = useDoc((d) => Object.keys(d.connections).length)
   const saving = useStore(ws.session.state, (s) => s.saving)
   return (
-    <p className="quiet status">
+    <p className="quiet status" id={id}>
       {counted(nodes, 'node')}, {counted(cables, 'connection')}
       <br />
       {saving === 'failed'

@@ -1,11 +1,13 @@
 import type { LucideIcon } from 'lucide-react'
 import * as appWindow from 'lucide-react/icons/app-window'
+import * as blocks from 'lucide-react/icons/blocks'
 import * as box from 'lucide-react/icons/box'
 import * as circuitBoard from 'lucide-react/icons/circuit-board'
 import * as cloud from 'lucide-react/icons/cloud'
 import * as cpu from 'lucide-react/icons/cpu'
 import * as creditCard from 'lucide-react/icons/credit-card'
 import * as database from 'lucide-react/icons/database'
+import * as diamond from 'lucide-react/icons/diamond'
 import * as fileText from 'lucide-react/icons/file-text'
 import * as flag from 'lucide-react/icons/flag'
 import * as globe from 'lucide-react/icons/globe'
@@ -47,6 +49,7 @@ const modules = {
   globe,
   'app-window': appWindow,
   webhook,
+  blocks,
   package: pack,
   'list-ordered': listOrdered,
   'key-round': keyRound,
@@ -57,6 +60,7 @@ const modules = {
   speaker,
   'square-check': squareCheck,
   split,
+  diamond,
   flag,
   lightbulb,
   'file-text': fileText,

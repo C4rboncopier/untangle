@@ -2,15 +2,15 @@
 
 To continue: read this file, then `docs/DECISIONS.md`. The full plan is `docs/PLAN.md`.
 
-| Phase                     | State                                                                   |
-| ------------------------- | ----------------------------------------------------------------------- |
-| 1. Cable prototype        | Done. Waiting for the owner's own feel test.                            |
-| 2. Workspace              | Done                                                                    |
-| 3. Connections            | Done                                                                    |
-| 4. Clips, bundles, groups | Done. Node collision left out (optional in the plan).                   |
-| 5. Saving and Untangle    | Done, including image export, thumbnails and the overview               |
-| 6. Refinement             | Next: sound, examples, outline, contrast, themes, content policy, audit |
-| 7. Hardening              | Not started                                                             |
+| Phase                     | State                                                           |
+| ------------------------- | --------------------------------------------------------------- |
+| 1. Cable prototype        | Done. Waiting for the owner's own feel test.                    |
+| 2. Workspace              | Done                                                            |
+| 3. Connections            | Done                                                            |
+| 4. Clips, bundles, groups | Done. Node collision left out (optional in the plan).           |
+| 5. Saving and Untangle    | Done, including image export, thumbnails and the overview       |
+| 6. Refinement             | Done. Sounds were only measured, so they still need a listener. |
+| 7. Hardening              | Next: benchmarks, profiling, Firefox and WebKit                 |
 
 ## Try it
 
@@ -19,5 +19,5 @@ http://localhost:5173/prototype.html. If you prefer other values, put them in `s
 
 ## Checks
 
-`pnpm test` (unit and physics), `pnpm test:e2e` (browser), `pnpm bench` (run alone), `pnpm lint`,
-`pnpm typecheck`.
+`pnpm test` (unit and physics), `pnpm test:e2e` (browser), `pnpm test:build` (the finished app under
+its content policy), `pnpm bench` (run alone), `pnpm lint`, `pnpm typecheck`.

@@ -13,11 +13,11 @@ import {
   Volume2,
   VolumeX,
 } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { useStore } from 'zustand'
 import { command, run } from '../app/commands'
 import { useDoc, useSettings, useUi, useView, useWorkspace } from './context'
-import { IconButton, Keys } from './controls'
+import { BarButton, IconButton, Keys } from './controls'
 import { Status } from './Workspaces'
 
 export function TopBar() {
@@ -50,19 +50,19 @@ export function TopBar() {
           onClick={() => run(ws, 'redo')}
         />
       </div>
-      <button type="button" className="button" onClick={() => run(ws, 'library')}>
-        <Plus size={16} strokeWidth={1.75} aria-hidden />
-        Add node
-      </button>
-      <button
-        type="button"
-        className="button"
+      <BarButton
+        icon={Plus}
+        label="Add node"
+        shortcut="library"
+        onClick={() => run(ws, 'library')}
+      />
+      <BarButton
+        icon={Cable}
+        label="Untangle"
+        shortcut="untangle"
         disabled={!canUntangle}
         onClick={() => run(ws, 'untangle')}
-      >
-        <Cable size={16} strokeWidth={1.75} aria-hidden />
-        Untangle
-      </button>
+      />
       <div className="spacer" />
       {failed && (
         <button type="button" className="button framed" onClick={() => run(ws, 'export')}>
@@ -70,11 +70,15 @@ export function TopBar() {
           Not saved. Export a file
         </button>
       )}
-      <button type="button" className="find" onClick={() => run(ws, 'commands')}>
-        <Search size={14} strokeWidth={1.75} aria-hidden />
-        Find or run
+      <BarButton
+        icon={Search}
+        label="Find or run"
+        shortcut="commands"
+        className="find"
+        onClick={() => run(ws, 'commands')}
+      >
         <Keys chord="mod+k" />
-      </button>
+      </BarButton>
       <ZoomMenu />
       <div className="cluster">
         <IconButton
@@ -101,6 +105,7 @@ export function TopBar() {
 function WorkspaceMenu({ name }: { name: string }) {
   const ws = useWorkspace()
   const [renaming, setRenaming] = useState(false)
+  const status = useId()
   if (renaming) {
     const finish = (next: string | null) => {
       setRenaming(false)
@@ -137,8 +142,9 @@ function WorkspaceMenu({ name }: { name: string }) {
       </Menu.Trigger>
       <Menu.Portal>
         <Menu.Positioner sideOffset={6} align="start" className="layer">
-          <Menu.Popup className="popup">
-            <Status />
+          {/* Plain text between menu items is skipped by screen readers, so it describes the menu. */}
+          <Menu.Popup className="popup" aria-describedby={status}>
+            <Status id={status} />
             <Menu.Separator className="separator" />
             <Menu.Item
               className="menu-item"

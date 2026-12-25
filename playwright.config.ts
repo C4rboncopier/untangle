@@ -2,9 +2,10 @@ import { defineConfig, devices } from '@playwright/test'
 
 export default defineConfig({
   testDir: 'tests',
-  timeout: 30_000,
+  // Every test takes a few seconds, so one that waits longer than this is broken.
+  timeout: 15_000,
   fullyParallel: true,
-  workers: 4,
+  workers: 6,
   reporter: [['list']],
   use: {
     baseURL: 'http://localhost:5173',
@@ -14,6 +15,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
+      testIgnore: 'build/**',
       use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 } },
     },
   ],

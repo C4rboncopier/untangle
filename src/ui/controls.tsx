@@ -49,6 +49,43 @@ export function IconButton({ icon: Icon, label, shortcut, active, ...rest }: Ico
   )
 }
 
+interface BarButtonProps extends ComponentProps<'button'> {
+  icon: LucideIcon
+  /** Hidden in a narrow window, where the hint and screen readers still have it. */
+  label: string
+  /** Command it runs. The hint shows its name and shortcut. */
+  shortcut: string
+}
+
+/** A button in the top bar with its name beside the icon while there is room for it. */
+export function BarButton({
+  icon: Icon,
+  label,
+  shortcut,
+  className = 'button',
+  children,
+  ...rest
+}: BarButtonProps) {
+  const c = command(shortcut)
+  return (
+    <Tooltip.Root>
+      <Tooltip.Trigger render={<button type="button" className={className} {...rest} />}>
+        <Icon size={16} strokeWidth={1.75} aria-hidden />
+        <span className="bar-label">{label}</span>
+        {children}
+      </Tooltip.Trigger>
+      <Tooltip.Portal>
+        <Tooltip.Positioner sideOffset={6}>
+          <Tooltip.Popup className="tooltip">
+            {c.label}
+            {c.keys?.[0] && <Keys chord={c.keys[0]} />}
+          </Tooltip.Popup>
+        </Tooltip.Positioner>
+      </Tooltip.Portal>
+    </Tooltip.Root>
+  )
+}
+
 /** A labelled row in a panel. */
 export function Field({ label, children }: { label: string; children: (id: string) => ReactNode }) {
   const id = useId()

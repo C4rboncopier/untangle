@@ -1,5 +1,5 @@
 import type { Id } from '../document/types'
-import type { Measures } from '../layout/measure'
+import { type Measures, measure } from '../layout/measure'
 import type { Workspace } from './workspace'
 
 const MOVE_TIME = 420
@@ -35,9 +35,8 @@ export async function proposeLayout(ws: Workspace): Promise<void> {
   ws.ui.setState({ proposal: { state: 'working', scope, before: null, after: null }, menu: null })
 
   try {
-    const [{ applyArrangement, arrange }, { measure }, { startEngine }] = await Promise.all([
+    const [{ applyArrangement, arrange }, { startEngine }] = await Promise.all([
       import('../layout/arrange'),
-      import('../layout/measure'),
       import('../layout/engine'),
     ])
     if (!live) return

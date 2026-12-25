@@ -9,8 +9,6 @@ import {
   AlignStartVertical,
   AlignVerticalSpaceAround,
   ArrowLeftRight,
-  ArrowRight,
-  Cable,
   ChevronRight,
   Lock,
   LockOpen,
@@ -92,7 +90,7 @@ function Head({ title, children }: { title: string; children?: React.ReactNode }
 }
 
 /** A full-width action, with its shortcut. */
-function Action({ id, icon: Icon, label }: { id: string; icon?: LucideIcon; label?: string }) {
+function Action({ id, label }: { id: string; label?: string }) {
   const ws = useWorkspace()
   const c = command(id)
   return (
@@ -102,7 +100,6 @@ function Action({ id, icon: Icon, label }: { id: string; icon?: LucideIcon; labe
       disabled={!canRun(ws, c)}
       onClick={() => run(ws, id)}
     >
-      {Icon && <Icon size={16} strokeWidth={1.75} aria-hidden />}
       <span>{label ?? c.label}</span>
       {c.keys?.[0] && <Keys chord={c.keys[0]} />}
     </button>
@@ -159,7 +156,7 @@ function NodeDetails({ node }: { node: Node }) {
         <Ports node={node} />
         <MetaFields meta={node.meta} onChange={(meta) => set({ meta }, 'Edit details')} />
         <section className="actions">
-          <Action id="connect" icon={Cable} />
+          <Action id="connect" />
           <Action id="trace" />
           <Action id="duplicate" label="Duplicate" />
         </section>
@@ -745,11 +742,11 @@ function Several({ found }: { found: Picked }) {
           />
         )}
         <section className="actions">
-          {connections.length > 1 && <Action id="bundle" icon={Cable} />}
+          {connections.length > 1 && <Action id="bundle" />}
           {connections.length > 0 && <Action id="reset-cable" label="Straighten cables" />}
           {nodes.length > 0 && <Action id="group" />}
           {nodes.length > 0 && <Action id="duplicate" label="Duplicate" />}
-          <Action id="trace" icon={ArrowRight} />
+          <Action id="trace" />
         </section>
       </div>
     </>

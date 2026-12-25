@@ -12,8 +12,10 @@ test('the outline lists nodes and what they connect to, in step with the canvas'
   const outline = page.getByRole('complementary', { name: 'Outline' })
   const items = outline.getByRole('list', { name: 'Nodes' }).locator('> li')
   await expect(items).toHaveCount(3)
+  // Column by column, the way cables run: A, then C below it, then B on the right.
   await expect(items.nth(0).getByRole('listitem')).toHaveText(['Out to B, In'])
-  await expect(items.nth(1).getByRole('listitem')).toHaveText(['In from A, Out', 'Out to C, In'])
+  await expect(items.nth(1).getByRole('listitem')).toHaveText(['In from B, Out'])
+  await expect(items.nth(2).getByRole('listitem')).toHaveText(['In from A, Out', 'Out to C, In'])
 
   // From the outline to the canvas.
   await outline.getByRole('button', { name: 'B', exact: true }).click()

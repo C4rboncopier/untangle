@@ -52,3 +52,22 @@ Newest last. Each entry says what was chosen, why, and what it replaces in the p
   10 MB that can be opened. The same limits (2,000 nodes, 5,000 connections) apply while editing.
 - **No organization score.** The Overview gives plain facts, as the plan decided.
 - **Relaxed curves win over the engine's routes** wherever they stay visible. They look better.
+
+## Phase 6
+
+- **Cable colors were measured, then changed.** Several pairs looked almost the same with some kind
+  of color blindness, such as blue and violet. Neighboring colors now differ in lightness too. Tests
+  hold the distances and the contrast. The light theme keeps smaller distances than the dark one,
+  because larger ones turned yellow into brown and red into maroon.
+- **`palette.ts` owns the cable colors.** The interface takes them from there as CSS variables.
+- **High contrast reaches the canvas**, not only the panels.
+- **Curves get finer when zoomed in**, and node pictures are drawn at exactly their size on screen.
+- **The finished app has a strict content policy**, added by the build. No code from text, nothing
+  from other sites. Pixi, Zod and Base UI each needed one setting for it.
+- **The outline is a panel beside the canvas**, open to everyone, not hidden for screen readers only.
+  It lists nodes column by column, the way cables usually run.
+- **One accessibility rule has an exception in the tests:** open menus may sit outside the page's
+  landmarks. That is a recommendation, not a requirement, and menus always work that way.
+- **The font comparison was skipped.** The plan wanted Archivo compared with two others on real
+  labels. The others would have needed packages that were not approved. Archivo reads well at every
+  size that was checked.

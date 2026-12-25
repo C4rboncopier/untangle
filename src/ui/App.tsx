@@ -1,3 +1,4 @@
+import { CSPProvider } from '@base-ui/react/csp-provider'
 import { Tooltip } from '@base-ui/react/tooltip'
 import { useEffect, useRef, useState } from 'react'
 import { acceptDrops } from '../app/files'
@@ -61,37 +62,39 @@ export function App({ workspace }: { workspace: Workspace }) {
 
   return (
     <WorkspaceContext value={workspace}>
-      <Tooltip.Provider delay={500}>
-        {state === 'ready' && <TopBar />}
-        <main className="table" ref={host}>
+      <CSPProvider disableStyleElements>
+        <Tooltip.Provider delay={500}>
+          {state === 'ready' && <TopBar />}
+          <main className="table" ref={host}>
+            {state === 'ready' && (
+              <>
+                <Empty />
+                <Rename />
+                <Library />
+                <Outline />
+                <Inspector />
+                <Hint />
+                <Notice />
+                <LayoutBar />
+              </>
+            )}
+            {state === 'failed' && (
+              <div className="empty">
+                <p>
+                  Untangle needs WebGL to draw, and this browser has it turned off. Turn on hardware
+                  acceleration in the browser settings, then reload.
+                </p>
+              </div>
+            )}
+          </main>
           {state === 'ready' && (
             <>
-              <Empty />
-              <Rename />
-              <Library />
-              <Outline />
-              <Inspector />
-              <Hint />
-              <Notice />
-              <LayoutBar />
+              <Menus />
+              <Dialogs />
             </>
           )}
-          {state === 'failed' && (
-            <div className="empty">
-              <p>
-                Untangle needs WebGL to draw, and this browser has it turned off. Turn on hardware
-                acceleration in the browser settings, then reload.
-              </p>
-            </div>
-          )}
-        </main>
-        {state === 'ready' && (
-          <>
-            <Menus />
-            <Dialogs />
-          </>
-        )}
-      </Tooltip.Provider>
+        </Tooltip.Provider>
+      </CSPProvider>
     </WorkspaceContext>
   )
 }

@@ -251,7 +251,7 @@ const loop = new FrameLoop((dt) => {
   let stretch = 0
   for (const l of links) {
     const c = world.get(l.id)!
-    meshes.get(l.id)!.update(c)
+    meshes.get(l.id)!.shape(c.x, c.y, c.n)
     for (let i = 0; i < c.n - 1; i++) {
       const d = Math.hypot(c.x[i + 1] - c.x[i], c.y[i + 1] - c.y[i])
       stretch = Math.max(stretch, d / c.rest[i] - 1)

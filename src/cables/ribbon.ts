@@ -5,9 +5,6 @@ import { curveAt } from './geometry'
  * renderer: it fills plain arrays that a mesh can upload.
  */
 export class Ribbon {
-  /** Curve samples between neighbouring particles. */
-  static readonly SAMPLES = 4
-
   positions = new Float32Array(0)
   /** For each vertex: distance along the cable, then signed distance from its center, in px. */
   uvs = new Float32Array(0)
@@ -15,9 +12,12 @@ export class Ribbon {
   vertexCount = 0
   indexCount = 0
 
-  /** Returns true when the buffers were replaced by larger ones. */
-  build(x: ArrayLike<number>, y: ArrayLike<number>, n: number, half: number): boolean {
-    const samples = (n - 1) * Ribbon.SAMPLES + 1
+  /**
+   * `steps` is how many straight pieces make up the curve between two particles. Returns true when
+   * the buffers were replaced by larger ones.
+   */
+  build(x: ArrayLike<number>, y: ArrayLike<number>, n: number, half: number, steps = 4): boolean {
+    const samples = (n - 1) * steps + 1
     const grew = this.reserve(samples)
     const { positions, uvs } = this
     const p = { x: 0, y: 0 }
@@ -31,8 +31,8 @@ export class Ribbon {
     for (let s = 0; s < samples; s++) {
       if (s < samples - 1) {
         const k = s + 1
-        const i = Math.min(n - 2, Math.floor(k / Ribbon.SAMPLES))
-        curveAt(x, y, n, i, k / Ribbon.SAMPLES - i, ahead)
+        const i = Math.min(n - 2, Math.floor(k / steps))
+        curveAt(x, y, n, i, k / steps - i, ahead)
       }
       const dx = ahead.x - backX
       const dy = ahead.y - backY

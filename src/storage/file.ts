@@ -4,6 +4,9 @@ import { MAX_CONNECTIONS, MAX_NODES } from '../document/rules'
 import type { Doc } from '../document/types'
 import { cableColors } from '../render/palette'
 
+// Zod would otherwise build faster checks as code from text, which the content policy forbids.
+z.config({ jitless: true })
+
 /** The only version so far. A new one needs a step in `migrate` and a note in docs/SCHEMA.md. */
 export const SCHEMA = 1
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
