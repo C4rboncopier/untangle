@@ -25,7 +25,7 @@ The commands are in `AGENTS.md`.
 ## Waiting for the owner
 
 1. **Sounds.** They were measured for length and loudness and never heard.
-2. **License and name**, before publishing. "Untangle" is also the name of a kind of puzzle.
+2. **Name.** "Untangle" is also the name of a kind of puzzle.
 3. **The trial:** three to five people do a real task here and in the tool they normally use. The guide
    is `docs/TRIAL.md`.
 
